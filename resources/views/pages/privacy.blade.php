@@ -1,6 +1,9 @@
 {{-- Privacy statement: the text is a website text (site.privacy.body, editable in the CMS), with "## " headings and "- " lists. --}}
 @php
-    $body = __('site.privacy.body', ['accept' => __('site.cookies.accept'), 'decline' => __('site.cookies.decline')]);
+    // The Google Analytics part follows the setting (ask first, or measure with a notice to switch it off).
+    $mode = \App\Support\Settings::get('analytics_mode') === 'notice' ? 'notice' : 'consent';
+    $buttons = ['accept' => __('site.cookies.accept'), 'decline' => __('site.cookies.decline'), 'off' => __('site.cookies.off')];
+    $body = __('site.privacy.body', ['analytics' => __("site.privacy.analytics_{$mode}", $buttons), 'analytics_short' => __("site.privacy.analytics_short_{$mode}")]);
     $updated = \Illuminate\Support\Carbon::parse('2026-12-09')->translatedFormat('j F Y');
 @endphp
 <x-layouts.app :title="__('site.privacy.title')" :description="__('site.meta.privacy')">

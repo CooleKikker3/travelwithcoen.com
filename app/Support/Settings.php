@@ -15,6 +15,8 @@ class Settings
         'public_tracking_delay_hours' => 336, // 14 days
         // Closed = visitors see a "coming soon" page; admins and PREVIEW_IPS (.env) see the site.
         'site_open' => true,
+        // Google Analytics: "consent" = only after yes (cookie notice), "notice" = measure at once, with a notice to switch it off.
+        'analytics_mode' => 'consent',
     ];
 
     private const CACHE_KEY = 'settings';

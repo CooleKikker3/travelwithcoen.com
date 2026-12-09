@@ -91,16 +91,34 @@ if (analyticsId) {
         script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analyticsId)}`;
         document.head.append(script);
     };
+    // "notice" mode (CMS setting): measure unless switched off; a notice shows once and goes away after 10 seconds.
+    const notice = document.body.dataset.analyticsMode === 'notice';
+    const showNotice = () => {
+        const off = storage.get() === 'no';
+        banner.querySelectorAll('[data-notice-on]').forEach((el) => { el.hidden = off; });
+        banner.querySelectorAll('[data-notice-off]').forEach((el) => { el.hidden = !off; });
+        banner.hidden = false;
+    };
+    let noticeTimer;
     const choice = storage.get();
-    if (choice === 'yes') load();
-    if (!choice && banner) banner.hidden = false;
+    if (notice) {
+        if (choice !== 'no') load();
+        let seen = false;
+        try { seen = localStorage.getItem('twc-analytics-notice') === '1'; localStorage.setItem('twc-analytics-notice', '1'); } catch { /* blocked */ }
+        if (!seen && !choice && banner) { showNotice(); noticeTimer = setTimeout(() => banner.querySelector('[data-cookie-choice="ok"]')?.click(), 10000); }
+    } else {
+        if (choice === 'yes') load();
+        if (!choice && banner) banner.hidden = false;
+    }
     banner?.addEventListener('click', (event) => {
         const button = event.target.closest('[data-cookie-choice]');
         if (!button) return;
-        storage.set(button.dataset.cookieChoice);
+        clearTimeout(noticeTimer);
+        if (button.dataset.cookieChoice !== 'ok') storage.set(button.dataset.cookieChoice);
         // Fly off (app.css), then hide; straight away when motion is reduced.
         banner.classList.add('is-leaving');
         setTimeout(() => { banner.hidden = true; banner.classList.remove('is-leaving'); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
+        if (button.dataset.cookieChoice === 'ok') return;
         if (button.dataset.cookieChoice === 'yes') load();
         else {
             // Saying no after yes: remove GA's cookies (set on the main domain) and stop the script.
@@ -112,7 +130,7 @@ if (analyticsId) {
             if (window.gtag) window.location.reload();
         }
     });
-    document.querySelector('[data-cookie-settings]')?.addEventListener('click', () => { if (banner) banner.hidden = false; });
+    document.querySelector('[data-cookie-settings]')?.addEventListener('click', () => { if (!banner) return; clearTimeout(noticeTimer); if (notice) showNotice(); else banner.hidden = false; });
 }
 
 // Countdown to departure (home page): the server renders the starting values, this keeps them ticking.

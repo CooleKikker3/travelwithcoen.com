@@ -85,7 +85,8 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 @php($analytics = auth()->user()?->isAdmin() ? null : config('services.google_analytics.id'))
-<body class="flex min-h-screen flex-col" @if ($analytics) data-analytics="{{ $analytics }}" @endif>
+@php($analyticsMode = \App\Support\Settings::get('analytics_mode') === 'notice' ? 'notice' : 'consent')
+<body class="flex min-h-screen flex-col" @if ($analytics) data-analytics="{{ $analytics }}" data-analytics-mode="{{ $analyticsMode }}" @endif>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">{{ __('site.skip') }}</a>
 
     {{-- Floating navigation: transparent over the dark top of every page, a blurred green pill once scrolled (js in app.js). --}}
@@ -192,7 +193,18 @@
         </div>
     </footer>
 
-    @if ($analytics)
+    @if ($analytics && $analyticsMode === 'notice')
+        {{-- Measuring notice (setting "analytics_mode" = notice): GA loads at once; shown once for 10 seconds, with a button to switch it off ("Cookies" in the footer shows it again). --}}
+        <div class="cookie-banner" data-cookie-banner hidden role="status">
+            <p class="text-[.95rem] leading-[1.55rem]" data-notice-on>{{ __('site.cookies.notice') }} <a href="{{ lroute('privacy') }}" class="underline">{{ __('site.privacy.title') }}</a></p>
+            <p class="text-[.95rem] leading-[1.55rem]" data-notice-off hidden>{{ __('site.cookies.notice_off_text') }}</p>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+                <button type="button" class="btn-primary !px-5 !py-2" data-cookie-choice="ok">{{ __('site.cookies.ok') }}</button>
+                <button type="button" class="btn-outline !px-5 !py-2" data-cookie-choice="no" data-notice-on>{{ __('site.cookies.off') }}</button>
+                <button type="button" class="btn-outline !px-5 !py-2" data-cookie-choice="yes" data-notice-off hidden>{{ __('site.cookies.on') }}</button>
+            </div>
+        </div>
+    @elseif ($analytics)
         {{-- Cookie notice; Google Analytics only after "yes" (app.js remembers the choice; "Cookies" in the footer asks again). --}}
         <div class="cookie-banner" data-cookie-banner hidden role="dialog" aria-labelledby="cookie-title">
             <p id="cookie-title" class="-rotate-2 font-hand text-[2rem] leading-none text-forest-900">{{ __('site.cookies.title') }}</p>

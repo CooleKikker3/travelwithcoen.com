@@ -39,11 +39,21 @@ return [
         'title' => 'Privacy',
         'lead' => 'Wat deze website over je bijhoudt, waarom, en wat je zelf kunt kiezen.',
         'updated' => 'Laatst bijgewerkt: :date',
+        'analytics_short_consent' => 'Uitgebreider meten (Google Analytics) gebeurt alleen als jij daar zelf "ja" op zegt.',
+        'analytics_short_notice' => 'Daarnaast meet ik met Google Analytics wat er gelezen wordt; dat kun je met één klik uitzetten.',
+        'analytics_consent' => '## Google Analytics, alleen als jij dat goed vindt
+Ik vind het leuk en nuttig om te zien hoeveel mensen meelezen en welke verhalen ze het mooist vinden. Daarvoor gebruik ik Google Analytics, maar alleen als je bij de cookiemelding op ":accept" klikt. Google zet dan cookies (die beginnen met `_ga`) en ziet bijvoorbeeld welke pagina\'s je bekijkt, hoe lang ongeveer, met wat voor apparaat en uit welk land. Ik zie daarvan alleen totalen, niet wie jij bent.
+
+Klik je op ":decline", dan wordt Google Analytics helemaal niet geladen en mis je niets: de hele site werkt gewoon. Je keuze wordt in je eigen browser onthouden. Bedenk je je? Klik dan onderaan de pagina op "Cookies" en kies opnieuw.',
+        'analytics_notice' => '## Google Analytics, uit te zetten met één klik
+Ik vind het leuk en nuttig om te zien hoeveel mensen meelezen en welke verhalen ze het mooist vinden. Daarvoor gebruik ik Google Analytics. Dat zet cookies (die beginnen met `_ga`) en ziet bijvoorbeeld welke pagina\'s je bekijkt, hoe lang ongeveer, met wat voor apparaat en uit welk land. Ik zie daarvan alleen totalen, niet wie jij bent. Google Analytics is zo ingesteld dat Google de gegevens niet voor eigen doelen of advertenties gebruikt.
+
+Bij je eerste bezoek zie je hier even een melding van. Wil je niet gemeten worden? Klik dan op ":off" in die melding, of onderaan elke pagina op "Cookies". Google Analytics wordt dan niet meer geladen en de cookies worden verwijderd; de hele site werkt gewoon. Je keuze wordt in je eigen browser onthouden.',
         'body' => 'Fijn dat je meeleest! Op deze website deel ik mijn voettocht van Nederland naar Hanoi. Ik wil dat je hier rustig kunt rondkijken, zonder dat je wordt gevolgd of dat je gegevens ergens anders terechtkomen. Hieronder lees je in gewone taal wat er gebeurt als je deze site bezoekt.
 
 ## In het kort
 - Je kunt alles lezen en bekijken zonder account en zonder iets over jezelf in te vullen.
-- Ik tel bezoeken zonder cookies en zonder te onthouden wie je bent. Uitgebreider meten (Google Analytics) gebeurt alleen als jij daar zelf "ja" op zegt.
+- Ik tel bezoeken zonder cookies en zonder te onthouden wie je bent. :analytics_short
 - Er staan geen advertenties op deze site en ik verkoop niets door, ook geen gegevens.
 - De kaarten laten zien waar ík ben. Naar jouw locatie vraagt de website nooit.
 
@@ -62,10 +72,7 @@ Daarnaast tel ik bezoeken aan de hele site: per dag, per pagina, van wat voor so
 
 Zoals bijna elke webserver houdt ook deze een technisch logboek bij, met onder meer je IP-adres en welke pagina je opvroeg. Dat gebruik ik alleen om storingen en misbruik op te sporen, en het wordt na een tijdje automatisch gewist.
 
-## Google Analytics, alleen als jij dat goed vindt
-Ik vind het leuk en nuttig om te zien hoeveel mensen meelezen en welke verhalen ze het mooist vinden. Daarvoor gebruik ik Google Analytics, maar alleen als je bij de cookiemelding op ":accept" klikt. Google zet dan cookies (die beginnen met `_ga`) en ziet bijvoorbeeld welke pagina\'s je bekijkt, hoe lang ongeveer, met wat voor apparaat en uit welk land. Ik zie daarvan alleen totalen, niet wie jij bent.
-
-Klik je op ":decline", dan wordt Google Analytics helemaal niet geladen en mis je niets: de hele site werkt gewoon. Je keuze wordt in je eigen browser onthouden. Bedenk je je? Klik dan onderaan de pagina op "Cookies" en kies opnieuw.
+:analytics
 
 ## Diensten van anderen
 Voor een paar dingen gebruik ik diensten van andere bedrijven. Als je browser iets bij hen ophaalt, zien zij je IP-adres, net zoals bij elke andere website:
@@ -410,5 +417,10 @@ Verandert er iets aan de website waardoor deze uitleg niet meer klopt, dan pas i
         'text' => 'Deze website gebruikt cookies om te zien hoe vaak verhalen gelezen worden en wat je leuk vindt. Daarmee kan ik onderweg betere verhalen schrijven. Geen advertenties, er wordt niets verkocht.',
         'accept' => 'Cookies accepteren',
         'decline' => 'Alleen noodzakelijke',
+        'notice' => 'Ik meet met Google Analytics wat er gelezen wordt, zodat ik onderweg betere verhalen kan schrijven. Geen advertenties, er wordt niets verkocht.',
+        'notice_off_text' => 'Je wordt niet gemeten door Google Analytics.',
+        'ok' => 'Prima',
+        'off' => 'Zet uit',
+        'on' => 'Weer aanzetten',
     ],
 ];

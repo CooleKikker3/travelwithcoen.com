@@ -39,11 +39,21 @@ return [
         'title' => 'Privacy',
         'lead' => 'What this website keeps about you, why, and what you can choose yourself.',
         'updated' => 'Last updated: :date',
+        'analytics_short_consent' => 'More detailed measuring (Google Analytics) only happens if you say "yes" to that yourself.',
+        'analytics_short_notice' => 'I also use Google Analytics to see what is read; you can switch that off with one click.',
+        'analytics_consent' => '## Google Analytics, only if you agree
+I enjoy seeing how many people read along and which stories they like best, and it helps me write better ones. For this I use Google Analytics, but only if you click ":accept" in the cookie notice. Google then sets cookies (starting with `_ga`) and sees, for example, which pages you view, roughly for how long, on what kind of device and from which country. I only see totals, not who you are.
+
+If you click ":decline", Google Analytics is not loaded at all and you miss nothing: the whole site works just the same. Your choice is remembered in your own browser. Changed your mind? Click "Cookies" at the bottom of the page and choose again.',
+        'analytics_notice' => '## Google Analytics, off with one click
+I enjoy seeing how many people read along and which stories they like best, and it helps me write better ones. For this I use Google Analytics. It sets cookies (starting with `_ga`) and sees, for example, which pages you view, roughly for how long, on what kind of device and from which country. I only see totals, not who you are. Google Analytics is set up so that Google does not use the data for its own purposes or for ads.
+
+On your first visit you briefly see a notice about this. Rather not be measured? Click ":off" in that notice, or "Cookies" at the bottom of any page. Google Analytics is then no longer loaded and its cookies are removed; the whole site works just the same. Your choice is remembered in your own browser.',
         'body' => 'Thanks for reading along! On this website I share my walk from the Netherlands to Hanoi. I want you to be able to look around in peace, without being followed and without your data ending up elsewhere. Below you can read, in plain language, what happens when you visit this site.
 
 ## In short
 - You can read and watch everything without an account and without filling in anything about yourself.
-- I count visits without cookies and without remembering who you are. More detailed measuring (Google Analytics) only happens if you say "yes" to that yourself.
+- I count visits without cookies and without remembering who you are. :analytics_short
 - There are no ads on this site and I do not sell anything, data included.
 - The maps show where I am. The website never asks for your location.
 
@@ -62,10 +72,7 @@ I also count visits to the whole site: per day, per page, what kind of website y
 
 Like almost every web server, this one keeps a technical log, including your IP address and which page you requested. I only use it to track down problems and misuse, and it is deleted automatically after a while.
 
-## Google Analytics, only if you agree
-I enjoy seeing how many people read along and which stories they like best, and it helps me write better ones. For this I use Google Analytics, but only if you click ":accept" in the cookie notice. Google then sets cookies (starting with `_ga`) and sees, for example, which pages you view, roughly for how long, on what kind of device and from which country. I only see totals, not who you are.
-
-If you click ":decline", Google Analytics is not loaded at all and you miss nothing: the whole site works just the same. Your choice is remembered in your own browser. Changed your mind? Click "Cookies" at the bottom of the page and choose again.
+:analytics
 
 ## Services of others
 For a few things I use services of other companies. When your browser fetches something from them, they see your IP address, just like with any other website:
@@ -410,5 +417,10 @@ If something about the website changes so that this explanation is no longer rig
         'text' => 'This website uses cookies to see how often stories are read and what you enjoy. That helps me write better stories along the way. No ads, nothing is sold.',
         'accept' => 'Accept cookies',
         'decline' => 'Only necessary cookies',
+        'notice' => 'I use Google Analytics to see what is read, so I can write better stories along the way. No ads, nothing is sold.',
+        'notice_off_text' => 'You are not measured by Google Analytics.',
+        'ok' => 'Fine',
+        'off' => 'Switch off',
+        'on' => 'Switch back on',
     ],
 ];

@@ -8,6 +8,7 @@ use App\Support\Settings as SiteSettings;
 use BackedEnum;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -48,6 +49,16 @@ class Settings extends Page
                 Section::make('Toegang tot de website')->schema([
                     Toggle::make('site_open')
                         ->label('Website is open'),
+                ]),
+                Section::make('Google Analytics')->schema([
+                    Radio::make('analytics_mode')
+                        ->label('Wanneer meten')
+                        ->options([
+                            'consent' => 'Eerst toestemming vragen (cookiemelding met "accepteren" en "weigeren"; zoals de wet het wil, maar weinig mensen zeggen ja)',
+                            'notice' => 'Meteen meten, met een melding van 10 seconden om het uit te zetten (meer gegevens, maar juridisch niet waterdicht)',
+                        ])
+                        ->required()
+                        ->helperText('De privacyverklaring past zich vanzelf aan. Bezoekers die al hebben gekozen, houden hun keuze.'),
                 ]),
                 Section::make('Homepagina')->schema([
                     DateTimePicker::make('departure_at')

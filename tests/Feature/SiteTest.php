@@ -388,6 +388,12 @@ class SiteTest extends TestCase
         $this->get('/about')->assertSee('https://instagram.com/coen')->assertDontSee('facebook.com')
             ->assertSee('data-analytics="G-TEST123"', false)->assertSee('data-cookie-banner', false);
         $this->get('/')->assertSee('https://instagram.com/coen'); // footer on every page
+
+        // Ask first (default) or measure at once with a notice; the privacy statement follows the setting.
+        $this->get('/nl/privacy')->assertSee('Cookies accepteren')->assertDontSee(':analytics');
+        Settings::set(['analytics_mode' => 'notice']);
+        $this->get('/nl')->assertSee('data-analytics-mode="notice"', false)->assertSee('Zet uit');
+        $this->get('/nl/privacy')->assertSee('uit te zetten met één klik')->assertDontSee('Cookies accepteren');
         $this->actingAs(User::factory()->create(['role' => Role::Admin]))->get('/')->assertDontSee('data-analytics', false);
     }
 }
