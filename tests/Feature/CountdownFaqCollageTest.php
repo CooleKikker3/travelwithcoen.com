@@ -28,8 +28,8 @@ class CountdownFaqCollageTest extends TestCase
 
         $this->get('/nl')->assertSee('data-countdown="2027-06-26T07:00:00+00:00"', false)
             ->assertSee('data-countdown-part="days" aria-hidden="false">24<', false)
-            ->assertSee('zaterdag 26 juni 2027, 09:00 uur')
-            ->assertSee('nog 25 nachtjes slapen');
+            ->assertSee('Vertrek: zaterdag 26 juni 2027<', false)
+            ->assertDontSee('nachtjes slapen')->assertDontSee('09:00 uur');
 
         // Departed, but visitors still wait for the delay: a note instead of the numbers.
         $this->travelTo(now()->setDate(2027, 6, 27));

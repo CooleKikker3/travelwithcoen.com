@@ -16,8 +16,6 @@
             'minutes' => [intdiv($left % 3600, 60), __('site.countdown.minutes')],
             'seconds' => [$left % 60, __('site.countdown.seconds')],
         ];
-        // Nights still to sleep at home: every started day counts.
-        $nights = max(1, (int) ceil($left / 86400));
         $cutoff = TrackingPrivacy::cutoff(auth()->user());
         // Days until visitors see the first day (departure + delay).
         $visibleIn = $cutoff ? max(1, (int) ceil(now()->diffInHours($departure->copy()->addHours((int) Settings::get('public_tracking_delay_hours'))) / 24)) : null;
@@ -61,7 +59,6 @@
 
                 <p class="mt-3 text-xs text-moss-600">
                     <time datetime="{{ $departure->toIso8601String() }}">{{ __('site.countdown.when', ['date' => $local->translatedFormat('l j F Y'), 'time' => $local->format('H:i')]) }}</time>
-                    · <span class="font-hand text-lg text-bark-700">{{ trans_choice('site.countdown.nights', $nights, ['count' => $nights]) }}</span>
                 </p>
             </div>
 
