@@ -4,13 +4,17 @@ namespace Tests\Feature;
 
 use App\Enums\ArticleStatus;
 use App\Enums\Role;
+use App\Models\AppPhoto;
 use App\Models\AppToken;
 use App\Models\Article;
 use App\Models\Country;
+use App\Models\GalleryItem;
 use App\Models\JourneyDay;
 use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AndroidAppTest extends TestCase
@@ -69,22 +73,57 @@ class AndroidAppTest extends TestCase
         $this->assertSame(['2027-07-27', '2027-07-26'], array_column($response->json('state.days'), 'date'));
     }
 
-    public function test_stories_from_the_phone_become_drafts_until_published(): void
+    public function test_stories_are_edited_as_blocks_with_photos_from_the_phone(): void
     {
+        Storage::fake('public');
         $token = $this->token();
-        $uuid = '8f14e45f-ceea-4e5a-9b1d-3c3f2a1d0e11';
+        $story = '8f14e45f-ceea-4e5a-9b1d-3c3f2a1d0e11';
+        $photo = '1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b';
 
-        $this->withToken($token)->postJson('/api/app/sync', ['stories' => [['uuid' => $uuid, 'title' => 'Eerste dag', 'body' => "Regen.\n\nToen zon & wind."]]])
-            ->assertJsonPath('saved.stories', [$uuid]);
-        $article = Article::where('client_uuid', $uuid)->sole();
+        // A story naming a photo that is not uploaded yet waits.
+        $blocks = [['type' => 'text', 'text' => "Regen.\n\nToen zon & wind."], ['type' => 'photo', 'photo' => $photo, 'caption' => 'Mijn tent'], ['type' => 'heading', 'text' => 'Avond']];
+        $this->withToken($token)->postJson('/api/app/sync', ['stories' => [['uuid' => $story, 'title' => 'Eerste dag', 'blocks' => $blocks, 'cover' => ['photo' => $photo]]]])
+            ->assertJsonPath('rejected.0.errors.photos.0', 'Er zijn nog foto\'s niet geüpload.');
+
+        $this->withToken($token)->post('/api/app/photos', ['uuid' => $photo, 'for' => 'story', 'photo' => UploadedFile::fake()->image('tent.jpg', 40, 30)])->assertOk();
+        // Uploading the same photo again (weak signal, retry) does not store it twice.
+        $path = $this->withToken($token)->post('/api/app/photos', ['uuid' => $photo, 'for' => 'story', 'photo' => UploadedFile::fake()->image('tent.jpg')])->json('path');
+        $this->assertSame(1, AppPhoto::count());
+
+        $this->withToken($token)->postJson('/api/app/sync', ['stories' => [['uuid' => $story, 'title' => 'Eerste dag', 'excerpt' => 'Nat begin', 'blocks' => $blocks, 'cover' => ['photo' => $photo], 'published' => false]]])
+            ->assertJsonPath('saved.stories', [$story]);
+        $article = Article::where('client_uuid', $story)->sole();
         $this->assertSame(ArticleStatus::Draft, $article->status);
-        $this->assertSame('<p>Regen.</p><p>Toen zon &amp; wind.</p>', $article->translate('body', 'nl'));
+        $this->assertSame($path, $article->cover_image);
+        $this->assertStringStartsWith('<p>Regen.</p><p>Toen zon &amp; wind.</p><div data-type="customBlock"', $article->translate('body', 'nl'));
+        $this->assertSame('Mijn tent', GalleryItem::where('article_id', $article->id)->sole()->translate('caption', 'nl'));
 
-        $article->update(['status' => ArticleStatus::Published, 'published_at' => now()]);
-        $this->withToken($token)->postJson('/api/app/sync', ['stories' => [['uuid' => $uuid, 'title' => 'Overschreven']]])
-            ->assertJsonPath('rejected.0.kind', 'story')
-            ->assertJsonPath('state.stories.0.published', true);
-        $this->assertSame('Eerste dag', $article->fresh()->translate('title', 'nl'));
+        // The state gives it back as blocks; changing only the heading keeps the paragraphs' HTML; then online.
+        $state = $this->withToken($token)->getJson('/api/app/state')->json('state.stories.0');
+        $this->assertSame(['text', 'photo', 'heading'], array_column($state['blocks'], 'type'));
+        $state['blocks'][2]['text'] = 'Nacht';
+        $this->withToken($token)->postJson('/api/app/sync', ['stories' => [[...$state, 'published' => true]]])->assertJsonPath('saved.stories', [$story]);
+        $article->refresh();
+        $this->assertSame(ArticleStatus::Published, $article->status);
+        $this->assertNotNull($article->published_at);
+        $this->assertStringEndsWith('<h2>Nacht</h2>', $article->translate('body', 'nl'));
+
+        // Stories written in the CMS are editable on the phone too.
+        Article::create(['type' => 'preparation', 'title' => ['nl' => 'Uit het beheer'], 'body' => ['nl' => '<p>Hoi</p>'], 'status' => 'draft']);
+        $this->assertContains('Uit het beheer', array_column($this->withToken($token)->getJson('/api/app/state')->json('state.stories'), 'title'));
+    }
+
+    public function test_photos_for_a_day_go_to_the_gallery_linked_to_that_day(): void
+    {
+        Storage::fake('public');
+        $token = $this->token();
+        $day = JourneyDay::create(['date' => '2027-07-26', 'type' => 'walk']);
+
+        $this->withToken($token)->post('/api/app/photos', ['uuid' => '1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633c', 'for' => 'day', 'date' => '2027-07-26', 'caption' => 'Uitzicht', 'photo' => UploadedFile::fake()->image('a.jpg')])->assertOk();
+
+        $item = GalleryItem::sole();
+        $this->assertSame($day->id, $item->journey_day_id);
+        $this->assertSame('Uitzicht', $this->withToken($token)->getJson('/api/app/state')->json('state.days.0.photos.0.caption'));
     }
 
     public function test_version_check_and_admin_page(): void

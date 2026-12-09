@@ -1,9 +1,11 @@
 /*
  * Travel with Coen: the app for on the road.
  *
- * The phone is leading. Everything is saved on the phone first (localStorage) and marked "dirty"; when there
- * is signal the dirty items go to the server (POST /api/app/sync), which stores them as they are and answers
- * with its current state. Journey days are matched on their date, stories on their id (uuid).
+ * The phone is leading. Everything is saved on the phone first (localStorage; photos in IndexedDB) and marked
+ * "dirty"; when there is signal, photos are uploaded (POST /api/app/photos, resized here to max 2400 px, which
+ * also drops the location data) and the dirty items go to POST /api/app/sync, which stores them as they are and
+ * answers with its current state. Journey days are matched on their date, stories on their id (uuid).
+ * Stories are edited as blocks (text, heading, photo; other parts are kept as they are): app/Support/StoryBlocks.php.
  * Server side: app/Http/Controllers/Api/AppController.php.
  */
 const Cap = window.Capacitor;
@@ -11,11 +13,77 @@ const AppPlugin = Cap?.Plugins?.App;
 const KEY = 'twc-app-v1';
 const DEFAULT_SERVER = 'https://travelwithcoen.com';
 
+// ---------- Icons (hand-drawn style line icons) ----------
+const PATHS = {
+    boot: '<path d="M6 3h5l.8 6.2 5.4 2.2c1.8.8 2.8 2.1 2.8 3.8V18H4V4.5Z"/><path d="M4 18v2h16v-2"/><path d="M7.5 7.5h3M7.8 11h3.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4.5c4-2 7 2 11 0l-1.5 4L16 12.5c-4 2-7-2-11 0"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+    pencil: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16Z"/><path d="m14 6 4 4"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3.5 3.5L15 14l5 4.5"/>',
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H19v-5"/><path d="M8.5 7.5h6"/>',
+    sync: '<path d="M20 11A8 8 0 0 0 5.6 6.4L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.4 4.6L20 16"/><path d="M20 20.5V16h-4.5"/>',
+    cloudOff: '<path d="m3 3 18 18"/><path d="M7.5 8.3A5.5 5.5 0 0 0 6.5 19H17"/><path d="M10.5 5.6A6 6 0 0 1 17.6 10 4 4 0 0 1 20.6 16.2"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+    alert: '<path d="M12 4 2.5 20h19Z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    back: '<path d="M15 5 8 12l7 7"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    text: '<path d="M5 6h14M5 11h14M5 16h9"/>',
+    heading: '<path d="M6 4v16M17 4v16M6 12h11"/>',
+    pin: '<path d="M12 21s-7-6.4-7-11a7 7 0 0 1 14 0c0 4.6-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    tent: '<path d="M3 20 12 4l9 16Z"/><path d="m9.5 20 2.5-5.5 2.5 5.5"/>',
+    route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+    walker: '<circle cx="13.5" cy="4" r="2"/><path d="m9 21 2.5-6.5 3 2.5v4"/><path d="M7 11.5 10 8.5h3.5l2.5 3.5 2.5 1"/><path d="m10.5 8.5-1 6"/>',
+    download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+};
+const icon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${PATHS[name]}</svg>`;
+
 // ---------- Storage ----------
-const blank = () => ({ server: DEFAULT_SERVER, token: null, name: null, days: {}, stories: {}, ref: { countries: [], overnight: [], day_types: [], current_country_id: null }, lastSync: null, update: null });
+const blank = () => ({ server: DEFAULT_SERVER, token: null, name: null, days: {}, stories: {}, ref: { countries: [], overnight: [], day_types: [], current_country_id: null }, lastSync: null, update: null, editing: null });
 let db;
 try { db = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { db = blank(); }
+// Stories from app 0.1 had a plain text body.
+for (const s of Object.values(db.stories)) if (!s.blocks) { s.blocks = s.body ? [{ type: 'text', text: s.body }] : []; delete s.body; }
 const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+// Photos wait in IndexedDB (they are too big for localStorage) until they are uploaded.
+const idb = new Promise((resolve, reject) => {
+    const request = indexedDB.open('twc-photos', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('photos', { keyPath: 'uuid' });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+});
+async function store(mode, fn) {
+    const d = await idb;
+    return new Promise((resolve, reject) => {
+        const t = d.transaction('photos', mode);
+        const request = fn(t.objectStore('photos'));
+        t.oncomplete = () => resolve(request?.result);
+        t.onerror = () => reject(t.error);
+    });
+}
+const photos = new Map(); // uuid → { uuid, blob, for, date, uploaded, path, url, error }
+const blobUrls = new Map();
+const photoUrl = (id) => {
+    if (!id || !photos.has(id)) return null;
+    if (!blobUrls.has(id)) blobUrls.set(id, URL.createObjectURL(photos.get(id).blob));
+    return blobUrls.get(id);
+};
+const putPhoto = (rec) => { photos.set(rec.uuid, rec); return store('readwrite', (s) => s.put(rec)); };
+const dropPhoto = (id) => {
+    photos.delete(id);
+    if (blobUrls.has(id)) { URL.revokeObjectURL(blobUrls.get(id)); blobUrls.delete(id); }
+    return store('readwrite', (s) => s.delete(id));
+};
 
 // ---------- Small helpers ----------
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -25,9 +93,13 @@ const localDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1
 const localInput = (d = new Date()) => `${localDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; // for <input type=datetime-local>
 const time = (iso) => (iso ? new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : '');
 const longDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+const shortDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+const duration = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} u ${pad(m % 60)}`; };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16); }));
 const country = (id) => db.ref.countries.find((c) => c.id === Number(id));
 const label = (list, value) => db.ref[list].find((o) => o.value === value)?.label ?? value ?? '';
+const stripTags = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent.replace(/\s+/g, ' ').trim(); };
+const clone = (o) => JSON.parse(JSON.stringify(o));
 
 let toastTimer;
 function toast(text) {
@@ -40,17 +112,57 @@ function toast(text) {
     toastTimer = setTimeout(() => el.remove(), 2600);
 }
 
+/** Lets me pick photos (camera or gallery) and shrinks them to a JPEG of max 2400 px; drops EXIF/GPS on the way. */
+function pickPhotos({ multiple = true } = {}) {
+    return new Promise((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.multiple = multiple;
+        input.onchange = async () => {
+            const blobs = [];
+            for (const file of input.files) {
+                try { blobs.push(await shrink(file)); } catch { toast('Deze foto lukte niet'); }
+            }
+            resolve(blobs);
+        };
+        input.click();
+    });
+}
+async function shrink(file) {
+    const bitmap = await createImageBitmap(file); // follows the EXIF rotation
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject()), 'image/jpeg', 0.85));
+}
+async function addPhotos(blobs, extra) {
+    const ids = [];
+    for (const blob of blobs) {
+        const id = uuid();
+        await putPhoto({ uuid: id, blob, uploaded: false, createdAt: Date.now(), ...extra });
+        ids.push(id);
+    }
+    return ids;
+}
+
 // ---------- Days ----------
 const sortedDays = () => Object.values(db.days).sort((a, b) => a.date.localeCompare(b.date));
 /** Day number by position (like the website): the earliest known day keeps its server number, the rest count on. */
 function dayNumber(date) {
     const days = sortedDays();
-    const first = days[0];
-    const base = first?.number ?? 1;
+    const base = days[0]?.number ?? 1;
     return base + days.findIndex((d) => d.date === date);
 }
 const openDays = () => sortedDays().filter((d) => d.started_at && !d.ended_at);
 const lastDay = () => sortedDays().filter((d) => d.date <= localDate()).pop();
+const dayPhotos = (date) => [
+    ...(db.days[date]?.photos ?? []).map((p) => ({ url: p.url, waiting: false })),
+    ...[...photos.values()].filter((p) => p.for === 'day' && p.date === date).map((p) => ({ url: photoUrl(p.uuid), waiting: true })),
+];
 
 function putDay(day) {
     db.days[day.date] = { ...db.days[day.date], ...day, dirty: true, error: null, rev: (db.days[day.date]?.rev ?? 0) + 1 };
@@ -59,14 +171,21 @@ function putDay(day) {
     sync();
 }
 
+// ---------- Stories ----------
+const storyPhotoIds = (s) => [s.cover?.photo, ...(s.blocks ?? []).map((b) => b.photo)].filter(Boolean);
+const storyReady = (s) => storyPhotoIds(s).every((id) => photos.get(id)?.uploaded);
+const coverUrl = (s) => s.cover?.url ?? photoUrl(s.cover?.photo) ?? (s.blocks ?? []).map((b) => b.url ?? photoUrl(b.photo)).find(Boolean);
+const newStory = () => ({ uuid: uuid(), title: '', excerpt: '', type: 'diary', date: db.days[localDate()] ? localDate() : null, published: false, cover: null, blocks: [{ type: 'text', text: '' }] });
+
 function putStory(story) {
-    db.stories[story.uuid] = { ...db.stories[story.uuid], ...story, dirty: true, error: null, rev: (db.stories[story.uuid]?.rev ?? 0) + 1, updatedAt: new Date().toISOString() };
+    const old = db.stories[story.uuid];
+    db.stories[story.uuid] = { ...old, ...story, dirty: true, error: null, rev: (old?.rev ?? 0) + 1, updated_at: new Date().toISOString() };
     save();
-    render();
     sync();
 }
 
 const pending = () => [...Object.values(db.days), ...Object.values(db.stories)].filter((x) => x.dirty);
+const waitingPhotos = () => [...photos.values()].filter((p) => !p.uploaded && !p.error);
 
 // ---------- Server ----------
 let syncing = false;
@@ -74,12 +193,12 @@ let syncError = null;
 
 async function api(path, options = {}) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const timer = setTimeout(() => controller.abort(), options.body instanceof FormData ? 120000 : 25000);
     try {
         const response = await fetch(db.server.replace(/\/$/, '') + path, {
             ...options,
             signal: controller.signal,
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(db.token ? { Authorization: `Bearer ${db.token}` } : {}), ...options.headers },
+            headers: { Accept: 'application/json', ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(db.token ? { Authorization: `Bearer ${db.token}` } : {}), ...options.headers },
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw Object.assign(new Error(data.message || `Fout ${response.status}`), { status: response.status });
@@ -96,14 +215,32 @@ function applyState(state) {
     const oldest = state.days.at(-1)?.date;
     for (const day of state.days) {
         if (!db.days[day.date]?.dirty) db.days[day.date] = { ...day, dirty: false, rev: 0 };
-        else db.days[day.date].number = day.number;
+        else Object.assign(db.days[day.date], { number: day.number, photos: day.photos });
     }
     // Days removed in the CMS disappear here too (only clean ones, within the period the server sent).
     for (const date of Object.keys(db.days)) {
         if (!serverDates.has(date) && !db.days[date].dirty && oldest && date >= oldest) delete db.days[date];
     }
+    const serverStories = new Set(state.stories.map((s) => s.uuid));
     for (const story of state.stories) {
-        if (db.stories[story.uuid]) db.stories[story.uuid].published = story.published;
+        if (!db.stories[story.uuid]?.dirty) db.stories[story.uuid] = { ...story, dirty: false, rev: 0 };
+    }
+    for (const id of Object.keys(db.stories)) if (!serverStories.has(id) && !db.stories[id].dirty) delete db.stories[id];
+}
+
+async function uploadPhoto(rec) {
+    const form = new FormData();
+    form.append('uuid', rec.uuid);
+    form.append('for', rec.for);
+    if (rec.date) form.append('date', rec.date);
+    form.append('photo', rec.blob, `${rec.uuid}.jpg`);
+    try {
+        const result = await api('/api/app/photos', { method: 'POST', body: form });
+        await putPhoto({ ...rec, uploaded: true, path: result.path, url: result.url });
+        return result;
+    } catch (e) {
+        if (e.status === 422) await putPhoto({ ...rec, error: e.message }); // this photo itself is wrong; the rest goes on
+        else throw e;
     }
 }
 
@@ -111,15 +248,22 @@ async function sync({ manual = false } = {}) {
     if (!db.token || syncing) return;
     syncing = true;
     renderSync();
-    const days = Object.values(db.days).filter((d) => d.dirty && !d.error);
-    const stories = Object.values(db.stories).filter((s) => s.dirty && !s.error);
-    const sent = new Map([...days.map((d) => [`day:${d.date}`, d.rev]), ...stories.map((s) => [`story:${s.uuid}`, s.rev])]);
     try {
+        // 1. Photos of stories first: a story only goes once all its photos are on the server.
+        for (const rec of waitingPhotos().filter((p) => p.for === 'story')) await uploadPhoto(rec);
+
+        const days = Object.values(db.days).filter((d) => d.dirty && !d.error);
+        const stories = Object.values(db.stories).filter((s) => s.dirty && !s.error && storyReady(s));
+        const sent = new Map([...days.map((d) => [`day:${d.date}`, d.rev]), ...stories.map((s) => [`story:${s.uuid}`, s.rev])]);
         const result = await api('/api/app/sync', {
             method: 'POST',
             body: JSON.stringify({
                 days: days.map(({ date, type, started_at, ended_at, start_location, end_location, country_id, overnight, distance_km, notes }) => ({ date, type, started_at, ended_at, start_location, end_location, country_id, overnight, distance_km, notes })),
-                stories: stories.map(({ uuid: id, title, body, date }) => ({ uuid: id, title, body, date })),
+                stories: stories.map(({ uuid: id, title, excerpt, type, date, published, cover, blocks }) => ({
+                    uuid: id, title, excerpt, type, date, published,
+                    cover: cover ? (cover.photo ? { photo: cover.photo } : { path: cover.path }) : null,
+                    blocks,
+                })),
             }),
         });
         // Saved, unless changed again on the phone while the request was underway.
@@ -130,15 +274,26 @@ async function sync({ manual = false } = {}) {
             if (item) item.error = Object.values(r.errors).flat().join(' ');
         }
         applyState(result.state);
+
+        // 2. Photos of a day after the day itself is on the server, so they are linked to it.
+        for (const rec of waitingPhotos().filter((p) => p.for === 'day' && db.days[p.date] && !db.days[p.date].dirty)) {
+            const done = await uploadPhoto(rec);
+            if (done) (db.days[rec.date].photos ??= []).push({ path: done.path, url: done.url });
+        }
+        // 3. Uploaded photos that nothing on the phone needs any more.
+        const needed = new Set(Object.values(db.stories).filter((s) => s.dirty).flatMap(storyPhotoIds));
+        if (db.editing) storyPhotoIds(db.editing.story).forEach((id) => needed.add(id));
+        for (const rec of [...photos.values()]) if (rec.uploaded && !needed.has(rec.uuid)) await dropPhoto(rec.uuid);
+
         db.lastSync = new Date().toISOString();
         syncError = null;
         save();
-        if (manual) toast('Alles gesynchroniseerd');
+        if (manual) toast('Alles is bijgewerkt');
     } catch (e) {
         if (e.status === 401) {
             db.token = null;
             save();
-            toast('Opnieuw inloggen nodig; je wijzigingen blijven bewaard');
+            toast('Opnieuw inloggen nodig; je werk blijft bewaard');
         }
         syncError = e.status ? e.message : 'Geen verbinding'; // no HTTP status = no network
         if (manual) toast(syncError);
@@ -162,7 +317,7 @@ async function checkUpdate() {
 
 // ---------- Rendering ----------
 let tab = 'today';
-let sheet = null; // { kind, ... } when a form is open
+let sheet = null; // { kind, date } when a form is open
 
 function render() {
     const app = $('#app');
@@ -171,170 +326,296 @@ function render() {
         bindLogin();
         return;
     }
+    if (db.editing) {
+        // Redrawing the editor while typing would close the keyboard: only when it is not open yet.
+        if (!$('.editor')) redrawEditor();
+        return;
+    }
+    const [kicker, title, where] = header();
     app.innerHTML = `
-        <div class="top">
-            <h1>Travel with Coen</h1>
-            <div class="sub">${esc(longDate(localDate()))}</div>
-            <div class="sync" data-sync></div>
-        </div>
-        ${db.update ? `<div class="update"><p><strong>Versie ${esc(db.update.version)}</strong> is er.${db.update.notes ? ` ${esc(db.update.notes)}` : ''}</p><a class="btn small" href="${esc(db.update.url)}">Bijwerken</a></div>` : ''}
-        <main>${tab === 'today' ? todayView() : tab === 'days' ? daysView() : storiesView()}</main>
+        <header class="top">
+            <span class="kicker">${kicker}</span>
+            <h1>${title}</h1>
+            <div class="where">${where}</div>
+            <button class="sync" data-sync></button>
+        </header>
+        <div class="sync-line" data-sync-line></div>
+        <main>
+            ${db.update ? `<div class="update">${icon('download')}<p><strong>Versie ${esc(db.update.version)}</strong> staat klaar.${db.update.notes ? ` ${esc(db.update.notes)}` : ''}</p><a class="btn small" href="${esc(db.update.url)}">Bijwerken</a></div>` : ''}
+            ${tab === 'today' ? todayView() : tab === 'days' ? daysView() : storiesView()}
+        </main>
         <nav class="tabs">
-            ${[['today', '☀️', 'Vandaag'], ['days', '📅', 'Dagen'], ['stories', '✏️', 'Verhalen']].map(([id, ico, text]) => `<button data-tab="${id}" ${tab === id ? 'aria-current="page"' : ''}><span class="ico">${ico}</span>${text}</button>`).join('')}
+            ${[['today', 'sun', 'Vandaag'], ['days', 'calendar', 'Dagen'], ['stories', 'book', 'Verhalen']].map(([id, ico, text]) => `<button data-tab="${id}" ${tab === id ? 'aria-current="page"' : ''}>${icon(ico)}${text}</button>`).join('')}
         </nav>
-        ${sheet ? sheetView() : ''}`;
+        ${sheet ? `<div class="backdrop" data-close></div>${sheetView()}` : ''}`;
     renderSync();
+    if (sheet) growAll();
+}
+const redrawEditor = () => { $('#app').innerHTML = editorView(); growAll(); };
+
+const greeting = () => { const h = new Date().getHours(); return h < 6 ? 'goedenacht' : h < 12 ? 'goedemorgen' : h < 18 ? 'goedemiddag' : 'goedenavond'; };
+// Text areas grow with their text (no scrolling inside a small box on a phone).
+const grow = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 4}px`; };
+const growAll = () => document.querySelectorAll('textarea').forEach(grow);
+
+function header() {
+    const today = db.days[localDate()];
+    const c = country(today?.country_id ?? defaultCountry());
+    const where = `${esc(longDate(localDate()))}${c ? ` · ${esc(c.flag)} ${esc(c.name)}` : ''}`;
+    if (tab === 'days') return ['mijn reis', 'Reisdagen', `${sortedDays().length} dagen op de teller`];
+    if (tab === 'stories') return ['het dagboek', 'Verhalen', 'Schrijven kan altijd, versturen gaat vanzelf'];
+    if (!today) return [openDays().length ? 'nog open' : greeting(), 'Vandaag', where];
+    const n = `dag ${dayNumber(today.date)}`;
+    if (today.type === 'rest') return [n, 'Rustdag', where];
+    if (today.started_at && !today.ended_at) return [n, 'Onderweg', where];
+    return [n, today.ended_at ? 'Aangekomen' : 'Vandaag', where];
 }
 
 function renderSync() {
     const el = $('[data-sync]');
     if (!el) return;
-    const waiting = pending();
-    const errors = waiting.filter((x) => x.error).length;
-    el.className = `sync${errors ? ' error' : waiting.length ? ' pending' : ''}`;
-    const msg = syncing ? 'Bezig met synchroniseren…'
-        : errors ? `${errors} wijziging(en) geweigerd door de server: zie "Geweigerd" bij Dagen of Verhalen`
-        : waiting.length ? `${waiting.length} wijziging(en) wachten op signaal${syncError ? ` (${esc(syncError)})` : ''}`
-        : `Alles gesynchroniseerd${db.lastSync ? ` · ${time(db.lastSync)}` : ''}`;
-    el.innerHTML = `<span class="dot"></span><span class="msg">${msg}</span>${syncing ? '' : '<button data-sync-now>Nu</button>'}`;
+    const waiting = pending().length + waitingPhotos().length;
+    const errors = pending().filter((x) => x.error).length + [...photos.values()].filter((p) => p.error).length;
+    el.className = `sync${syncing ? ' busy' : errors ? ' error' : waiting ? ' pending' : ''}`;
+    el.innerHTML = syncing ? `${icon('sync')} Bezig`
+        : errors ? `${icon('alert')} ${errors} geweigerd`
+        : waiting ? `${icon(syncError ? 'cloudOff' : 'sync')} ${waiting} wacht${waiting === 1 ? '' : 'en'}`
+        : `${icon('check')} ${db.lastSync ? time(db.lastSync) : 'Bijgewerkt'}`;
+    const line = $('[data-sync-line]');
+    if (line) line.textContent = errors ? 'Tik op een rood gemarkeerd item om het te herstellen.' : waiting && syncError ? 'Geen signaal: alles staat veilig op je telefoon.' : '';
 }
 
-function badge(item) {
-    if (item.error) return '<span class="badge err">Geweigerd</span>';
-    if (item.dirty) return '<span class="badge">Wacht op signaal</span>';
+function stamp(item) {
+    if (item.error) return `<span class="stamp err">${icon('alert')} Geweigerd</span>`;
+    if (item.dirty) return `<span class="stamp wait">${icon('cloudOff')} Wacht</span>`;
     return '';
 }
 
+const photoStrip = (date) => `
+    <div class="photos">
+        ${dayPhotos(date).map((p) => `<div class="polaroid"><img src="${esc(p.url)}" alt="" loading="lazy">${p.waiting ? `<span class="wait">${icon('cloudOff')}</span>` : ''}</div>`).join('')}
+        <button type="button" class="add-photo" data-day-photo="${date}">${icon('camera')}Foto's</button>
+    </div>`;
+
 function todayView() {
     const today = db.days[localDate()];
-    const open = openDays().filter((d) => d.date !== localDate());
-    const parts = open.map((d) => `
+    const parts = openDays().filter((d) => d.date !== localDate()).map((d) => `
         <div class="card warn">
-            <h2>Dag ${dayNumber(d.date)} is nog niet beëindigd</h2>
+            <h2>Dag ${dayNumber(d.date)} staat nog open</h2>
             <p class="muted">${esc(longDate(d.date))}, vertrokken om ${time(d.started_at)}${d.start_location ? ` uit ${esc(d.start_location)}` : ''}</p>
-            <button class="btn end" data-open="end" data-date="${d.date}">Deze dag eindigen</button>
+            <div class="actions"><button class="btn end" data-open="end" data-date="${d.date}">${icon('flag')} Deze dag eindigen</button></div>
         </div>`);
 
     if (!today) {
-        parts.push(`
-            <div class="card">
-                <h2>Nog geen reisdag vandaag</h2>
-                <p class="muted">Werkt ook zonder signaal: het gaat mee zodra je weer bereik hebt.</p>
-                <button class="btn big" data-open="start">▶ Reisdag starten</button>
-                <button class="btn light" data-open="rest">🌙 Rustdag</button>
-            </div>`);
+        parts.push(`<div class="card"><span class="tape"></span>
+            <div class="state"><span class="badge-ico">${icon('sun')}</span><div><h2>Klaar voor vertrek?</h2><p class="muted" style="margin:2px 0 0">Werkt ook zonder signaal.</p></div></div>
+            <div class="actions">
+                <button class="btn big go" data-open="start">${icon('boot')} Reisdag starten</button>
+                <button class="btn light" data-open="rest">${icon('moon')} Vandaag is een rustdag</button>
+            </div></div>`);
     } else if (today.type === 'rest') {
-        parts.push(`<div class="card"><h2>Dag ${dayNumber(today.date)} · rustdag ${badge(today)}</h2>
-            <p class="muted">${today.overnight ? esc(label('overnight', today.overnight)) : 'Lekker uitrusten.'}</p>
-            <button class="btn ghost" data-open="edit" data-date="${today.date}">Bewerken</button></div>`);
+        parts.push(`<div class="card">
+            <div class="state"><span class="badge-ico">${icon('moon')}</span><div><h2>Rustdag ${stamp(today)}</h2><p class="muted" style="margin:2px 0 0">${today.overnight ? esc(label('overnight', today.overnight)) : 'Benen omhoog.'}</p></div></div>
+            ${photoStrip(today.date)}
+            <div class="actions"><button class="btn ghost" data-open="edit" data-date="${today.date}">${icon('pencil')} Aanpassen</button></div></div>`);
     } else if (today.started_at && !today.ended_at) {
-        parts.push(`<div class="card"><h2>Dag ${dayNumber(today.date)} · onderweg ${badge(today)}</h2>
-            <p class="muted">Vertrokken om ${time(today.started_at)}${today.start_location ? ` uit ${esc(today.start_location)}` : ''}</p>
-            <button class="btn big end" data-open="end" data-date="${today.date}">■ Reisdag eindigen</button>
-            <button class="btn ghost" data-open="edit" data-date="${today.date}">Vertrektijd of plaats aanpassen</button></div>`);
+        parts.push(`<div class="card">
+            <div class="state walking"><span class="badge-ico">${icon('boot')}</span><div><h2>${duration(Date.now() - new Date(today.started_at))} onderweg ${stamp(today)}</h2><p class="muted" style="margin:2px 0 0">Vertrokken om ${time(today.started_at)}${today.start_location ? ` uit ${esc(today.start_location)}` : ''}</p></div></div>
+            ${photoStrip(today.date)}
+            <div class="actions">
+                <button class="btn big end" data-open="end" data-date="${today.date}">${icon('flag')} Aangekomen</button>
+                <button class="btn ghost" data-open="edit" data-date="${today.date}">${icon('clock')} Vertrektijd of plaats aanpassen</button>
+            </div></div>`);
     } else {
-        parts.push(`<div class="card"><h2>Dag ${dayNumber(today.date)} ✓ ${badge(today)}</h2>
-            <p class="muted">${esc(today.start_location || '?')} → ${esc(today.end_location || '?')}${today.distance_km ? ` · ${today.distance_km} km` : ''}${today.started_at ? ` · ${time(today.started_at)}–${time(today.ended_at)}` : ''}</p>
-            <button class="btn ghost" data-open="edit" data-date="${today.date}">Bewerken</button></div>`);
+        parts.push(`<div class="card">
+            <div class="state"><span class="badge-ico">${icon('check')}</span><div><h2>Dag ${dayNumber(today.date)} zit erop ${stamp(today)}</h2></div></div>
+            <div class="route">${icon('pin')} ${esc(today.start_location || '?')}<span class="dash"></span>${esc(today.end_location || '?')} ${icon('flag')}</div>
+            <div class="facts">
+                ${today.distance_km ? `<span>${icon('route')} ${today.distance_km} km</span>` : ''}
+                ${today.started_at && today.ended_at ? `<span>${icon('clock')} ${time(today.started_at)}–${time(today.ended_at)}</span>` : ''}
+                ${today.overnight ? `<span>${icon('tent')} ${esc(label('overnight', today.overnight))}</span>` : ''}
+            </div>
+            ${photoStrip(today.date)}
+            <div class="actions"><button class="btn ghost" data-open="edit" data-date="${today.date}">${icon('pencil')} Aanpassen</button></div></div>`);
     }
-    parts.push(`<div class="card"><h2>Iets opschrijven?</h2><p class="muted">Een verhaal wordt een concept op de website; publiceren doe je in het beheer.</p>
-        <button class="btn light" data-open="story">✏️ Nieuw verhaal</button></div>`);
+
+    const drafts = Object.values(db.stories).filter((s) => !s.published).sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? '')).slice(0, 2);
+    parts.push(`<div class="card">
+        <div class="state"><span class="badge-ico">${icon('pencil')}</span><div><h2>Iets opschrijven?</h2><p class="muted" style="margin:2px 0 0">Tekst en foto's, ook zonder signaal.</p></div></div>
+        ${drafts.length ? `<ul class="list" style="margin-top:8px">${drafts.map(storyRow).join('')}</ul>` : ''}
+        <div class="actions"><button class="btn light" data-story="new">${icon('plus')} Nieuw verhaal</button></div></div>`);
     return parts.join('');
 }
 
+const storyRow = (s) => `<li class="row" data-story="${s.uuid}"><div class="main"><div class="title">${esc(s.title || 'Zonder titel')}</div><div class="meta">Concept${s.date && db.days[s.date] ? ` · dag ${dayNumber(s.date)}` : ''}</div></div>${stamp(s) || icon('pencil')}</li>`;
+
 function daysView() {
     const days = sortedDays().reverse();
-    if (!days.length) return '<div class="card"><p class="muted">Nog geen reisdagen.</p></div>';
-    return `<div class="card"><ul class="list">${days.map((d) => `
-        <li class="row" data-open="edit" data-date="${d.date}">
-            <div class="main">
-                <div class="title">Dag ${dayNumber(d.date)} · ${esc(longDate(d.date))}</div>
-                <div class="meta">${d.type === 'rest' ? 'Rustdag' : d.type === 'transport' ? 'Transport' : `${esc(d.start_location || '?')} → ${esc(d.end_location || (d.ended_at ? '?' : 'onderweg'))}${d.distance_km ? ` · ${d.distance_km} km` : ''}`}</div>
-            </div>${badge(d)}
-        </li>`).join('')}</ul></div>
-        <button class="btn ghost" data-open="day-new">Dag toevoegen (vergeten)</button>`;
+    if (!days.length) return `<div class="card empty">${icon('calendar')}<span class="hand">Nog geen reisdagen</span></div>`;
+    return `<div class="card"><ul class="list">${days.map((d) => {
+        const n = (d.photos?.length ?? 0) + [...photos.values()].filter((p) => p.for === 'day' && p.date === d.date).length;
+        const what = d.type === 'rest' ? 'Rustdag' : d.type === 'transport' ? 'Transport' : `${esc(d.start_location || '?')} → ${esc(d.end_location || (d.ended_at ? '?' : 'onderweg'))}${d.distance_km ? ` · ${d.distance_km} km` : ''}`;
+        return `<li class="row" data-open="edit" data-date="${d.date}">
+            <span class="daynr ${d.type === 'rest' ? 'rest' : ''}">${dayNumber(d.date)}</span>
+            <div class="main"><div class="title">${esc(longDate(d.date))}</div><div class="meta">${what}${n ? ` · ${n} foto${n === 1 ? '' : "'s"}` : ''}</div></div>
+            ${stamp(d)}
+        </li>`;
+    }).join('')}</ul></div>
+        <button class="btn ghost" data-open="day-new">${icon('plus')} Een dag toevoegen die ik vergat</button>`;
 }
 
 function storiesView() {
-    const stories = Object.values(db.stories).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    return `<button class="btn big" data-open="story">✏️ Nieuw verhaal</button>
-        <div class="card" style="margin-top:14px">${stories.length ? `<ul class="list">${stories.map((s) => `
-            <li class="row" data-open="story" data-uuid="${s.uuid}">
-                <div class="main"><div class="title">${esc(s.title || 'Zonder titel')}</div><div class="meta">${esc((s.body || '').slice(0, 80))}</div></div>
-                ${s.published ? '<span class="badge ok">Gepubliceerd</span>' : badge(s) || '<span class="badge ok">Concept online</span>'}
-            </li>`).join('')}</ul>` : '<p class="muted">Verhalen die je hier schrijft komen als concept in het beheer. Daar voeg je foto\'s toe en publiceer je ze.</p>'}</div>`;
+    const stories = Object.values(db.stories).sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''));
+    return `<button class="btn big go" data-story="new">${icon('pencil')} Nieuw verhaal</button>
+        ${stories.length ? `<div class="stories">${stories.map((s) => {
+            const cover = coverUrl(s);
+            const when = s.type === 'preparation' ? 'Voorbereiding' : s.date && db.days[s.date] ? `Dag ${dayNumber(s.date)} · ${shortDate(s.date)}` : 'Dagboek';
+            return `<div class="story-card" data-story="${s.uuid}">
+                <div class="thumb" ${cover ? `style="background-image:url('${esc(cover)}')"` : ''}>${cover ? '' : icon('image')}</div>
+                <div class="main"><div class="title">${esc(s.title || 'Zonder titel')}</div><div class="meta">${when}</div>
+                ${stamp(s) || (s.published ? `<span class="stamp online">${icon('globe')} Online</span>` : `<span class="stamp draft">${icon('pencil')} Concept</span>`)}</div>
+            </div>`;
+        }).join('')}</div>` : `<div class="card empty">${icon('book')}<span class="hand">Nog niets geschreven</span></div>`}`;
 }
 
 const countryOptions = (selected) => `<option value="">—</option>${db.ref.countries.map((c) => `<option value="${c.id}" ${Number(selected) === c.id ? 'selected' : ''}>${esc(c.flag)} ${esc(c.name)}</option>`).join('')}`;
 const overnightOptions = (selected) => `<option value="">—</option>${db.ref.overnight.map((o) => `<option value="${o.value}" ${selected === o.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}`;
 const field = (lbl, html, hint = '') => `<label class="field">${lbl}${hint ? `<small>${hint}</small>` : ''}${html}</label>`;
 const defaultCountry = () => lastDay()?.country_id ?? db.ref.current_country_id;
+const sheetHead = (title) => `<header><h2>${title}</h2><button type="button" class="icon-btn" data-close aria-label="Sluiten">${icon('close')}</button></header>`;
+const errorBox = (item) => (item?.error ? `<div class="error">${icon('alert')} De website weigerde dit: ${esc(item.error)}</div>` : '');
 
 function sheetView() {
     const s = sheet;
     const day = s.date ? db.days[s.date] : null;
-    const head = (title) => `<header><h2>${title}</h2><button class="close" data-close aria-label="Sluiten">✕</button></header>`;
-    const err = (item) => (item?.error ? `<div class="error">De server weigerde dit: ${esc(item.error)}</div>` : '');
 
     if (s.kind === 'start') {
-        return `<form class="sheet" data-form="start">${head('Reisdag starten')}
+        return `<form class="sheet" data-form="start">${sheetHead('Op pad')}
             ${field('Vertrokken om', `<input type="datetime-local" name="started_at" value="${localInput()}" required>`, 'Later gestart door slecht bereik? Zet de tijd terug.')}
-            ${field('Vertrekplaats', `<input name="start_location" value="${esc(lastDay()?.end_location ?? '')}" maxlength="150" placeholder="bijv. Lisse">`, 'Zichtbaar op de website (met vertraging).')}
+            ${field('Vertrekplaats', `<input name="start_location" value="${esc(lastDay()?.end_location ?? '')}" maxlength="150" placeholder="bijv. Lisse">`)}
             ${field('Land', `<select name="country_id">${countryOptions(defaultCountry())}</select>`)}
-            <button class="btn big">▶ Starten</button></form>`;
+            <button class="btn big go">${icon('boot')} Starten</button></form>`;
     }
     if (s.kind === 'end') {
-        return `<form class="sheet" data-form="end">${head(`Dag ${dayNumber(day.date)} eindigen`)}
+        return `<form class="sheet" data-form="end">${sheetHead(`Dag ${dayNumber(day.date)} eindigen`)}
             ${field('Aangekomen om', `<input type="datetime-local" name="ended_at" value="${localInput()}" required>`, `Vertrokken om ${time(day.started_at)}.`)}
             ${field('Aankomstplaats', `<input name="end_location" value="${esc(day.end_location ?? '')}" maxlength="150" placeholder="bijv. Haarlem">`)}
-            ${field('Waar ik sliep', `<select name="overnight">${overnightOptions(day.overnight)}</select>`)}
-            ${field('Afstand (km)', `<input type="number" inputmode="decimal" step="0.1" min="0" max="300" name="distance_km" value="${day.distance_km ?? ''}">`, 'Leeg laten mag: dan reken je het later uit in het beheer.')}
-            ${field('Notities (niet openbaar)', `<input name="notes" value="${esc(day.notes ?? '')}" maxlength="5000">`)}
-            <button class="btn big end">■ Eindigen</button></form>`;
+            <div class="grid2">
+                ${field('Ik slaap', `<select name="overnight">${overnightOptions(day.overnight)}</select>`)}
+                ${field('Afstand (km)', `<input type="number" inputmode="decimal" step="0.1" min="0" max="300" name="distance_km" value="${day.distance_km ?? ''}" placeholder="later">`)}
+            </div>
+            ${field('Notitie voor mezelf', `<textarea name="notes" maxlength="5000" style="min-height:70px">${esc(day.notes ?? '')}</textarea>`, 'Niet openbaar.')}
+            <button class="btn big end">${icon('flag')} Dag afsluiten</button></form>`;
     }
     if (s.kind === 'rest') {
-        return `<form class="sheet" data-form="rest">${head('Rustdag')}
+        return `<form class="sheet" data-form="rest">${sheetHead('Rustdag')}
             ${field('Dag', `<input type="date" name="date" value="${localDate()}" max="${localDate()}" required>`)}
             ${field('Land', `<select name="country_id">${countryOptions(defaultCountry())}</select>`)}
-            ${field('Waar ik sliep', `<select name="overnight">${overnightOptions(null)}</select>`)}
-            <button class="btn big">🌙 Opslaan</button></form>`;
+            ${field('Ik slaap', `<select name="overnight">${overnightOptions(null)}</select>`)}
+            <button class="btn big">${icon('moon')} Opslaan</button></form>`;
     }
     if (s.kind === 'edit' || s.kind === 'day-new') {
         const d = day ?? { date: localDate(), type: 'walk' };
         const types = db.ref.day_types.map((t) => `<option value="${t.value}" ${d.type === t.value ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
-        return `<form class="sheet" data-form="edit">${head(day ? `Dag ${dayNumber(d.date)}` : 'Dag toevoegen')}${err(day)}
-            ${day ? `<p class="muted">${esc(longDate(d.date))}</p><input type="hidden" name="date" value="${d.date}">` : field('Dag', `<input type="date" name="date" value="${d.date}" max="${localDate()}" required>`)}
+        return `<form class="sheet" data-form="edit">${sheetHead(day ? `Dag ${dayNumber(d.date)}` : 'Dag toevoegen')}${errorBox(day)}
+            ${day ? `<p class="muted" style="margin:0">${esc(longDate(d.date))}</p><input type="hidden" name="date" value="${d.date}">${photoStrip(d.date)}` : field('Dag', `<input type="date" name="date" value="${d.date}" max="${localDate()}" required>`)}
             ${field('Soort dag', `<select name="type">${types}</select>`)}
-            ${field('Vertrokken om', `<input type="datetime-local" name="started_at" value="${d.started_at ? localInput(new Date(d.started_at)) : ''}">`)}
-            ${field('Vertrekplaats', `<input name="start_location" value="${esc(d.start_location ?? '')}" maxlength="150">`)}
-            ${field('Aangekomen om', `<input type="datetime-local" name="ended_at" value="${d.ended_at ? localInput(new Date(d.ended_at)) : ''}">`)}
-            ${field('Aankomstplaats', `<input name="end_location" value="${esc(d.end_location ?? '')}" maxlength="150">`)}
-            ${field('Land', `<select name="country_id">${countryOptions(d.country_id ?? defaultCountry())}</select>`)}
-            ${field('Waar ik sliep', `<select name="overnight">${overnightOptions(d.overnight)}</select>`)}
-            ${field('Afstand (km)', `<input type="number" inputmode="decimal" step="0.1" min="0" max="300" name="distance_km" value="${d.distance_km ?? ''}">`)}
-            ${field('Notities (niet openbaar)', `<input name="notes" value="${esc(d.notes ?? '')}" maxlength="5000">`)}
-            <button class="btn big">Opslaan</button></form>`;
-    }
-    if (s.kind === 'story') {
-        const story = s.uuid ? db.stories[s.uuid] : null;
-        if (story?.published) {
-            return `<div class="sheet">${head(esc(story.title))}<p class="muted">Dit verhaal staat online. Aanpassen doe je in het beheer, zodat foto's en opmaak niet verloren gaan.</p><div class="card" style="white-space:pre-wrap">${esc(story.body)}</div></div>`;
-        }
-        const dates = sortedDays().reverse().slice(0, 30);
-        return `<form class="sheet" data-form="story">${head(story ? 'Verhaal' : 'Nieuw verhaal')}${err(story)}
-            <input type="hidden" name="uuid" value="${story?.uuid ?? uuid()}">
-            ${field('Titel', `<input name="title" value="${esc(story?.title ?? '')}" maxlength="200" required>`)}
-            ${field('Bij dag', `<select name="date"><option value="">—</option>${dates.map((d) => `<option value="${d.date}" ${(story?.date ?? localDate()) === d.date ? 'selected' : ''}>Dag ${dayNumber(d.date)} · ${esc(longDate(d.date))}</option>`).join('')}</select>`)}
-            ${field('Tekst', `<textarea name="body" placeholder="Een witregel begint een nieuwe alinea.">${esc(story?.body ?? '')}</textarea>`, 'Wordt een concept op de website. Foto\'s en publiceren doe je in het beheer.')}
-            <button class="btn big">Opslaan</button></form>`;
+            <div class="grid2">
+                ${field('Vertrokken', `<input type="datetime-local" name="started_at" value="${d.started_at ? localInput(new Date(d.started_at)) : ''}">`)}
+                ${field('Aangekomen', `<input type="datetime-local" name="ended_at" value="${d.ended_at ? localInput(new Date(d.ended_at)) : ''}">`)}
+                ${field('Van', `<input name="start_location" value="${esc(d.start_location ?? '')}" maxlength="150">`)}
+                ${field('Naar', `<input name="end_location" value="${esc(d.end_location ?? '')}" maxlength="150">`)}
+                ${field('Land', `<select name="country_id">${countryOptions(d.country_id ?? defaultCountry())}</select>`)}
+                ${field('Afstand (km)', `<input type="number" inputmode="decimal" step="0.1" min="0" max="300" name="distance_km" value="${d.distance_km ?? ''}">`)}
+            </div>
+            ${field('Ik sliep', `<select name="overnight">${overnightOptions(d.overnight)}</select>`)}
+            ${field('Notitie voor mezelf', `<textarea name="notes" maxlength="5000" style="min-height:70px">${esc(d.notes ?? '')}</textarea>`, 'Niet openbaar.')}
+            <button class="btn big">${icon('check')} Opslaan</button></form>`;
     }
     return '';
 }
 
+// ---------- Story editor ----------
+const BLOCK = { text: ['text', 'Tekst'], heading: ['heading', 'Kopje'], photo: ['image', 'Foto'], raw: ['eye', 'Vast onderdeel'] };
+
+function openEditor(id) {
+    const story = id === 'new' ? newStory() : clone(db.stories[id]);
+    if (!story.blocks.length) story.blocks.push({ type: 'text', text: '' });
+    db.editing = { story, isNew: id === 'new', changed: false };
+    save();
+    redrawEditor();
+    window.scrollTo(0, 0);
+}
+function closeEditor() {
+    db.editing = null;
+    save();
+    render();
+}
+const edited = () => { db.editing.changed = true; save(); };
+
+function editorView() {
+    const { story: s, isNew } = db.editing;
+    const original = db.stories[s.uuid];
+    const cover = s.cover?.url ?? photoUrl(s.cover?.photo);
+    const dates = sortedDays().reverse().slice(0, 60);
+    return `<div class="editor">
+        <div class="bar">
+            <button class="icon-btn" data-ed="back" aria-label="Terug">${icon('back')}</button>
+            <span class="grow">${isNew ? 'Nieuw verhaal' : 'Verhaal'}</span>
+            <button class="btn small go" data-ed="save">${icon('check')} Bewaren</button>
+        </div>
+        ${errorBox(original)}
+        <button class="cover ${cover ? 'has' : ''}" data-ed="cover" ${cover ? `style="background-image:url('${esc(cover)}')"` : ''}>
+            <span>${icon('camera')} ${cover ? 'Andere omslagfoto' : 'Omslagfoto kiezen'}</span>
+        </button>
+        <div class="paper">
+            <input class="title-input" data-f="title" value="${esc(s.title)}" placeholder="Titel" maxlength="200">
+            <textarea class="excerpt-input" data-f="excerpt" maxlength="400" placeholder="Korte inleiding (staat bovenaan en in de lijst)">${esc(s.excerpt ?? '')}</textarea>
+            <div class="grid2">
+                ${field('Soort', `<select data-f="type"><option value="diary" ${s.type === 'diary' ? 'selected' : ''}>Dagboek</option><option value="preparation" ${s.type === 'preparation' ? 'selected' : ''}>Voorbereiding</option></select>`)}
+                ${field('Bij dag', `<select data-f="date"><option value="">—</option>${dates.map((d) => `<option value="${d.date}" ${s.date === d.date ? 'selected' : ''}>Dag ${dayNumber(d.date)} · ${shortDate(d.date)}</option>`).join('')}</select>`)}
+            </div>
+            <label class="publish">${icon('globe')}<span class="grow">Online zetten<small>${publishHint(s.published)}</small></span><input type="checkbox" class="switch" data-f="published" ${s.published ? 'checked' : ''}></label>
+        </div>
+        <div class="blocks">${s.blocks.map(blockView).join('')}</div>
+        <nav class="addbar">
+            <button data-add="text">${icon('text')} Tekst</button>
+            <button data-add="heading">${icon('heading')} Kopje</button>
+            <button data-add="photo">${icon('camera')} Foto</button>
+        </nav>
+    </div>`;
+}
+const publishHint = (on) => (on ? 'Bezoekers zien dit verhaal (dagboek: na de vertraging).' : 'Nu een concept: alleen jij ziet het.');
+
+function blockView(b, i) {
+    const [ico, name] = BLOCK[b.type] ?? BLOCK.raw;
+    const last = db.editing.story.blocks.length - 1;
+    const tools = `<div class="tools"><span class="kind">${icon(ico)} ${b.type === 'raw' ? esc(b.label || name) : name}</span>
+        <button class="icon-btn" data-move="-1" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Omhoog">${icon('up')}</button>
+        <button class="icon-btn" data-move="1" data-i="${i}" ${i === last ? 'disabled' : ''} aria-label="Omlaag">${icon('down')}</button>
+        <button class="icon-btn danger" data-remove="${i}" aria-label="Weghalen">${icon('trash')}</button></div>`;
+    if (b.type === 'text') return `<div class="block">${tools}<textarea data-b="${i}" data-k="text" placeholder="Vertel… (een witregel begint een nieuwe alinea)">${esc(b.text)}</textarea></div>`;
+    if (b.type === 'heading') return `<div class="block">${tools}<input class="heading" data-b="${i}" data-k="text" value="${esc(b.text)}" placeholder="Kopje" maxlength="150"></div>`;
+    if (b.type === 'photo') return `<div class="block photo">${tools}<img src="${esc(b.url ?? photoUrl(b.photo) ?? '')}" alt=""><input data-b="${i}" data-k="caption" value="${esc(b.caption ?? '')}" placeholder="onderschrift…" maxlength="300"></div>`;
+    return `<div class="block raw">${tools}<div class="preview">${esc(stripTags(b.html).slice(0, 300)) || '…'}</div><small class="muted">Blijft zoals het is; aanpassen in het beheer.</small></div>`;
+}
+
+function saveEditor() {
+    const s = db.editing.story;
+    s.title = s.title.trim();
+    if (!s.title) { toast('Geef het verhaal een titel'); $('[data-f="title"]')?.focus(); return; }
+    s.blocks = s.blocks.filter((b) => b.type === 'photo' || b.type === 'raw' || String(b.text ?? '').trim());
+    db.editing = null;
+    putStory(s);
+    toast(s.published ? 'Bewaard, gaat online zodra er signaal is' : 'Bewaard als concept');
+    render();
+}
+
 function loginView() {
-    return `<div class="sheet login" style="animation:none">
+    return `<div class="login">
+        ${icon('walker', 'walker')}
         <h1>Travel with Coen</h1>
-        <p class="hand">de app voor onderweg</p>
+        <span class="hand">mijn reisdagboek</span>
         <form data-form="login">
             ${field('E-mailadres', '<input type="email" name="email" autocomplete="username" required>')}
             ${field('Wachtwoord', '<input type="password" name="password" autocomplete="current-password" required>')}
@@ -376,17 +657,99 @@ function bindLogin() {
 const value = (form, name) => { const v = form.get(name); return v === null || v === '' ? null : String(v).trim(); };
 const iso = (local) => (local ? new Date(local).toISOString() : null);
 
-document.addEventListener('click', (event) => {
-    const t = event.target.closest('[data-tab],[data-open],[data-close],[data-sync-now]');
-    if (!t) return;
-    if (t.dataset.tab) { tab = t.dataset.tab; sheet = null; render(); window.scrollTo(0, 0); }
-    if (t.dataset.open) { sheet = { kind: t.dataset.open, date: t.dataset.date, uuid: t.dataset.uuid }; render(); }
-    if (t.hasAttribute('data-close')) { sheet = null; render(); }
-    if (t.hasAttribute('data-sync-now')) {
-        // A rejected item can be tried again after editing; "Nu" also retries the others.
+document.addEventListener('click', async (event) => {
+    const t = event.target.closest('[data-tab],[data-open],[data-close],[data-sync],[data-story],[data-day-photo],[data-ed],[data-add],[data-move],[data-remove]');
+    if (!t || t.disabled) return;
+    const d = t.dataset;
+    if (d.tab) { tab = d.tab; sheet = null; render(); window.scrollTo(0, 0); }
+    if (d.open) { sheet = { kind: d.open, date: d.date }; render(); }
+    if ('close' in d) { sheet = null; render(); }
+    if ('sync' in d) {
+        // Retry everything, also what was refused before (it may have been fixed meanwhile).
+        Object.values(db.days).concat(Object.values(db.stories)).forEach((x) => { if (x.dirty) x.error = null; });
         sync({ manual: true });
     }
+    if (d.story) { sheet = null; openEditor(d.story); }
+    if (d.dayPhoto) {
+        const blobs = await pickPhotos();
+        if (!blobs.length) return;
+        await addPhotos(blobs, { for: 'day', date: d.dayPhoto });
+        toast(blobs.length === 1 ? 'Foto bewaard' : `${blobs.length} foto's bewaard`);
+        render();
+        sync();
+    }
+
+    // Story editor
+    const s = db.editing?.story;
+    if (!s) return;
+    if (d.ed === 'back') {
+        if (db.editing.changed && !confirm('Je wijzigingen weggooien?')) return;
+        closeEditor();
+    }
+    if (d.ed === 'save') saveEditor();
+    if (d.ed === 'cover') {
+        const [blob] = await pickPhotos({ multiple: false });
+        if (!blob) return;
+        const [id] = await addPhotos([blob], { for: 'story' });
+        s.cover = { photo: id };
+        edited();
+        redrawEditor();
+    }
+    if (d.add) {
+        if (d.add === 'photo') {
+            const ids = await addPhotos(await pickPhotos(), { for: 'story' });
+            if (!ids.length) return;
+            ids.forEach((id) => s.blocks.push({ type: 'photo', photo: id, caption: '' }));
+        } else {
+            s.blocks.push({ type: d.add, text: '' });
+        }
+        edited();
+        const y = window.scrollY;
+        redrawEditor();
+        window.scrollTo(0, y);
+        const blocks = document.querySelectorAll('.block');
+        blocks[blocks.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (d.add !== 'photo') blocks[blocks.length - 1]?.querySelector('textarea,input')?.focus({ preventScroll: true });
+    }
+    if (d.move) {
+        const i = Number(d.i);
+        const j = i + Number(d.move);
+        [s.blocks[i], s.blocks[j]] = [s.blocks[j], s.blocks[i]];
+        edited();
+        redrawEditor();
+        document.querySelectorAll('.block')[j]?.scrollIntoView({ block: 'center' });
+    }
+    if (d.remove !== undefined) {
+        const b = s.blocks[Number(d.remove)];
+        if ((b.type !== 'text' && b.type !== 'heading') || String(b.text).trim()) {
+            if (!confirm(b.type === 'photo' ? 'Deze foto uit het verhaal halen?' : 'Dit stuk weghalen?')) return;
+        }
+        const y = window.scrollY;
+        s.blocks.splice(Number(d.remove), 1);
+        edited();
+        redrawEditor();
+        window.scrollTo(0, y);
+    }
 });
+
+// Typing in the editor changes the story without redrawing (keeps the keyboard and cursor where they are).
+function editorInput(event) {
+    const s = db.editing?.story;
+    const t = event.target;
+    if (t.tagName === 'TEXTAREA') grow(t);
+    if (!s) return;
+    if (t.dataset.b !== undefined) {
+        const b = s.blocks[Number(t.dataset.b)];
+        b[t.dataset.k] = t.value;
+        if (b.type === 'text') delete b.html; // changed text is sent as text; untouched text keeps its formatting
+    } else if (t.dataset.f) {
+        s[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.dataset.f === 'date' ? t.value || null : t.value;
+        if (t.dataset.f === 'published') t.closest('.publish').querySelector('small').textContent = publishHint(t.checked);
+    } else return;
+    edited();
+}
+document.addEventListener('input', editorInput);
+document.addEventListener('change', editorInput);
 
 document.addEventListener('submit', (event) => {
     const kind = event.target.dataset.form;
@@ -398,18 +761,21 @@ document.addEventListener('submit', (event) => {
         const startedAt = value(f, 'started_at');
         const date = startedAt.slice(0, 10); // the local date where I am
         if (db.days[date]?.started_at && !confirm(`Er is al een dag op ${longDate(date)}. Opnieuw starten?`)) return;
+        sheet = null;
         putDay({ date, type: db.days[date]?.type ?? 'walk', started_at: iso(startedAt), ended_at: null, start_location: value(f, 'start_location'), country_id: Number(value(f, 'country_id')) || null });
-        toast('Goede tocht! 🥾');
+        toast('Goede tocht!');
     }
     if (kind === 'end') {
         const day = db.days[sheet.date];
         const endedAt = iso(value(f, 'ended_at'));
         if (new Date(endedAt) <= new Date(day.started_at)) { alert(`Aankomst moet na vertrek (${time(day.started_at)}) liggen.`); return; }
+        sheet = null;
         putDay({ date: day.date, ended_at: endedAt, end_location: value(f, 'end_location'), overnight: value(f, 'overnight'), distance_km: value(f, 'distance_km') === null ? null : Number(value(f, 'distance_km')), notes: value(f, 'notes') });
-        toast('Lekker gelopen! 🎉');
+        toast('Lekker gelopen!');
     }
     if (kind === 'rest') {
         const date = value(f, 'date');
+        sheet = null;
         putDay({ date, type: 'rest', country_id: Number(value(f, 'country_id')) || null, overnight: value(f, 'overnight'), distance_km: db.days[date]?.distance_km ?? 0 });
         toast('Rustdag opgeslagen');
     }
@@ -417,26 +783,23 @@ document.addEventListener('submit', (event) => {
         const startedAt = iso(value(f, 'started_at'));
         const endedAt = iso(value(f, 'ended_at'));
         if (startedAt && endedAt && new Date(endedAt) <= new Date(startedAt)) { alert('Aankomst moet na vertrek liggen.'); return; }
+        sheet = null;
         putDay({ date: value(f, 'date'), type: value(f, 'type'), started_at: startedAt, ended_at: endedAt, start_location: value(f, 'start_location'), end_location: value(f, 'end_location'), country_id: Number(value(f, 'country_id')) || null, overnight: value(f, 'overnight'), distance_km: value(f, 'distance_km') === null ? null : Number(value(f, 'distance_km')), notes: value(f, 'notes') });
         toast('Opgeslagen');
     }
-    if (kind === 'story') {
-        putStory({ uuid: value(f, 'uuid'), title: value(f, 'title'), body: value(f, 'body') ?? '', date: value(f, 'date'), published: false });
-        toast('Verhaal opgeslagen');
-    }
-    sheet = null;
-    render();
 });
 
 // Sync whenever there might be signal: on start, when the network comes back, when the app returns, and every
 // 20 seconds while something is waiting (the WebView does not always report that the network is back).
 window.addEventListener('online', () => sync());
-setInterval(() => { if (pending().some((x) => !x.error)) sync(); }, 20000);
+setInterval(() => { if (pending().some((x) => !x.error) || waitingPhotos().length) sync(); }, 20000);
 AppPlugin?.addListener('resume', () => { sync(); checkUpdate(); });
 AppPlugin?.addListener('backButton', () => {
-    if (sheet) { sheet = null; render(); } else if (tab !== 'today') { tab = 'today'; render(); } else { AppPlugin.minimizeApp(); }
+    if (db.editing) { $('[data-ed="back"]')?.click(); } else if (sheet) { sheet = null; render(); } else if (tab !== 'today') { tab = 'today'; render(); } else { AppPlugin.minimizeApp(); }
 });
 
-render();
-sync();
-checkUpdate();
+store('readonly', (s) => s.getAll()).then((all) => { (all ?? []).forEach((p) => photos.set(p.uuid, p)); }).catch(() => {}).finally(() => {
+    render();
+    sync();
+    checkUpdate();
+});

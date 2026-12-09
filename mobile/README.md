@@ -1,10 +1,13 @@
 # Android-app voor onderweg
 
-Een kleine app om reisdagen te starten/eindigen, rustdagen te noteren en verhalen te schrijven, ook zonder
-signaal. De telefoon is leidend: alles wordt eerst op de telefoon bewaard en gaat naar de server zodra er
-bereik is (`POST /api/app/sync`, zie `app/Http/Controllers/Api/AppController.php`).
+Een kleine app om reisdagen te starten/eindigen, rustdagen te noteren, foto's toe te voegen en verhalen te
+schrijven en aan te passen, ook zonder signaal. De telefoon is leidend: alles wordt eerst op de telefoon bewaard
+(foto's in IndexedDB, verkleind tot max 2400 px zonder locatiegegevens) en gaat naar de server zodra er bereik is:
+eerst de foto's (`POST /api/app/photos`), dan dagen en verhalen (`POST /api/app/sync`), zie
+`app/Http/Controllers/Api/AppController.php`. Verhalen worden als blokken bewerkt (tekst, kopje, foto; collages
+en andere opmaak blijven ongemoeid), zie `app/Support/StoryBlocks.php`.
 
-- `www/`: de app zelf (gewone HTML/CSS/JS, geen bundler). `www/app.js` bevat alle logica.
+- `www/`: de app zelf (gewone HTML/CSS/JS, geen bundler). `www/app.js` bevat alle logica, `www/fonts/` de lettertypes van de website (offline).
 - `android/`: het Android-project van Capacitor 8 (Node 22 is genoeg; Capacitor 9 wil Node 24).
 - Inloggen: e-mailadres en wachtwoord van het beheer (alleen admins). De app bewaart een token; uitloggen
   per telefoon kan in het beheer onder **Website → Android-app**.

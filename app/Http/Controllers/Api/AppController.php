@@ -8,13 +8,16 @@ use App\Enums\CountryStatus;
 use App\Enums\DayType;
 use App\Enums\Overnight;
 use App\Http\Controllers\Controller;
+use App\Models\AppPhoto;
 use App\Models\AppToken;
 use App\Models\Article;
 use App\Models\Country;
+use App\Models\GalleryItem;
 use App\Models\JourneyDay;
 use App\Models\User;
 use App\Support\MediaStorage;
 use App\Support\Settings;
+use App\Support\StoryBlocks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,6 +25,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -149,42 +153,96 @@ class AppController extends Controller
         return [];
     }
 
-    /** A story written in the app becomes a draft diary story; once published in the CMS the phone can no longer change it. */
+    /**
+     * A story from the phone (new or changed): title, summary, type, cover, blocks and whether it is online.
+     * Photo blocks and the cover may name a photo uploaded from the phone (uuid); such a story waits until
+     * the photo is there (the app uploads photos first).
+     */
     private function saveStory(array $input): array
     {
         $validator = Validator::make($input, [
             'uuid' => ['required', 'uuid'],
             'title' => ['required', 'string', 'max:200'],
-            'body' => ['nullable', 'string', 'max:50000'],
+            'excerpt' => ['nullable', 'string', 'max:400'],
+            'type' => ['nullable', Rule::enum(ArticleType::class)],
             'date' => ['nullable', 'date_format:Y-m-d'],
+            'published' => ['boolean'],
+            'cover' => ['nullable', 'array'],
+            'cover.photo' => ['nullable', 'uuid'],
+            'cover.path' => ['nullable', 'string', 'max:255'],
+            'blocks' => ['present', 'array', 'max:300'],
+            'blocks.*.type' => ['required', 'in:text,heading,photo,raw'],
         ]);
         if ($validator->fails()) {
             return $validator->errors()->toArray();
         }
 
-        $data = $validator->validated();
-        $article = Article::firstOrNew(['client_uuid' => $data['uuid']]);
-        if ($article->exists && $article->status !== ArticleStatus::Draft) {
-            return ['status' => ['Dit verhaal is al gepubliceerd; pas het aan in het beheer.']];
+        $data = ['blocks' => $input['blocks']] + $validator->validated(); // validated() would keep only blocks.*.type
+        $paths = AppPhoto::whereIn('uuid', collect($data['blocks'])->pluck('photo')->push($data['cover']['photo'] ?? null)->filter()->all())->pluck('path', 'uuid');
+        $missing = collect($data['blocks'])->pluck('photo')->push($data['cover']['photo'] ?? null)->filter()->reject(fn ($uuid) => $paths->has($uuid));
+        if ($missing->isNotEmpty()) {
+            return ['photos' => ['Er zijn nog foto\'s niet geüpload.']];
         }
 
-        $paragraphs = collect(preg_split('/\R\s*\R/', trim($data['body'] ?? '')))->filter()
-            ->map(fn (string $p) => '<p>'.nl2br(e(trim($p)), false).'</p>')->join('');
+        $article = Article::firstOrNew(['client_uuid' => $data['uuid']]);
+        $cover = filled($data['cover']['photo'] ?? null) ? $paths[$data['cover']['photo']] : ($data['cover']['path'] ?? null);
         $article->fill([
-            'title' => ['nl' => $data['title']],
-            'body' => ['nl' => $paragraphs ?: '<p></p>'],
+            'title' => [...($article->title ?? []), 'nl' => $data['title']],
+            'excerpt' => [...($article->excerpt ?? []), 'nl' => $data['excerpt'] ?? null],
+            'body' => [...($article->body ?? []), 'nl' => StoryBlocks::toHtml($data['blocks'], fn (string $uuid) => $paths[$uuid] ?? null)],
+            'cover_image' => $cover,
+            'type' => $data['type'] ?? $article->type ?? ArticleType::Diary,
             'journey_day_id' => filled($data['date'] ?? null) ? JourneyDay::whereDate('date', $data['date'])->value('id') : $article->journey_day_id,
         ]);
+        $published = (bool) ($data['published'] ?? false);
+        $article->status = $published ? ArticleStatus::Published : ArticleStatus::Draft;
+        if ($published && ! $article->published_at) {
+            $article->published_at = now();
+        }
         if (! $article->exists) {
-            $article->fill([
-                'type' => ArticleType::Diary,
-                'status' => ArticleStatus::Draft,
-                'country_id' => Country::where('status', CountryStatus::Current)->value('id'),
-            ]);
+            $article->country_id = $article->type === ArticleType::Diary ? Country::where('status', CountryStatus::Current)->value('id') : null;
         }
         $article->save();
 
         return [];
+    }
+
+    /**
+     * A photo from the phone (already resized and without location data, see app.js). For a story it waits in
+     * articles/images until the story names it; for a day it goes straight to the gallery, linked to that day
+     * (public only after the tracking delay, like the sleeping-spot photo).
+     */
+    public function photo(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'uuid' => ['required', 'uuid'],
+            'photo' => ['required', 'image', 'max:20480'],
+            'for' => ['required', 'in:story,day'],
+            'date' => ['nullable', 'required_if:for,day', 'date_format:Y-m-d'],
+            'caption' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        if ($existing = AppPhoto::where('uuid', $data['uuid'])->first()) {
+            return response()->json(['uuid' => $existing->uuid, 'path' => $existing->path, 'url' => MediaStorage::url($existing->path)]);
+        }
+
+        $path = MediaStorage::disk()->putFileAs($data['for'] === 'day' ? 'gallery' : 'articles/images', $request->file('photo'), Str::ulid().'.jpg');
+        $item = null;
+        if ($data['for'] === 'day') {
+            $day = JourneyDay::whereDate('date', $data['date'])->first();
+            $item = GalleryItem::create([
+                'path' => $path,
+                'source' => 'upload',
+                'journey_day_id' => $day?->id,
+                'country_id' => $day?->country_id,
+                'taken_at' => $day?->ended_at ?? $day?->started_at ?? Carbon::parse($data['date'].' 12:00'),
+                'caption' => filled($data['caption'] ?? null) ? ['nl' => $data['caption']] : null,
+                'is_public' => true,
+            ]);
+        }
+        $photo = AppPhoto::create(['uuid' => $data['uuid'], 'path' => $path, 'gallery_item_id' => $item?->id]);
+
+        return response()->json(['uuid' => $photo->uuid, 'path' => $path, 'url' => MediaStorage::url($path)]);
     }
 
     private function state(): array
@@ -193,7 +251,7 @@ class AppController extends Controller
 
         return [
             'server_time' => now()->toIso8601String(),
-            'days' => JourneyDay::query()->select('journey_days.*')->withNumber()->latest('date')->limit(120)->get()
+            'days' => JourneyDay::query()->select('journey_days.*')->withNumber()->with(['gallery' => fn ($q) => $q->where('kind', 'image')->orderBy('taken_at')])->latest('date')->limit(120)->get()
                 ->map(fn (JourneyDay $day) => [
                     'date' => $day->date->toDateString(),
                     'number' => $day->number(),
@@ -206,12 +264,23 @@ class AppController extends Controller
                     'overnight' => $day->overnight?->value,
                     'distance_km' => $day->distance_km,
                     'notes' => $day->notes,
+                    'photos' => $day->gallery->map(fn (GalleryItem $item) => ['path' => $item->path, 'url' => MediaStorage::url($item->path), 'caption' => $item->translate('caption', 'nl')])->values(),
                 ])->values(),
-            'stories' => Article::whereNotNull('client_uuid')->latest()->limit(50)->get()
+            // All recent stories, editable on the phone as blocks (StoryBlocks); every story gets a phone id once.
+            'stories' => Article::with('journeyDay')->latest('updated_at')->limit(60)->get()
+                ->each(fn (Article $article) => $article->client_uuid ?: $article->forceFill(['client_uuid' => (string) Str::uuid()])->saveQuietly())
                 ->map(fn (Article $article) => [
                     'uuid' => $article->client_uuid,
                     'title' => $article->translate('title', 'nl'),
+                    'excerpt' => $article->translate('excerpt', 'nl', fallback: false),
+                    'type' => $article->type->value,
                     'published' => $article->status === ArticleStatus::Published,
+                    'published_at' => $article->published_at?->toIso8601String(),
+                    'date' => $article->journeyDay?->date->toDateString(),
+                    'cover' => $article->cover_image ? ['path' => $article->cover_image, 'url' => MediaStorage::url($article->cover_image)] : null,
+                    'blocks' => StoryBlocks::fromHtml($article->translate('body', 'nl')),
+                    'url' => $article->status === ArticleStatus::Published ? $article->url('nl') : null,
+                    'updated_at' => $article->updated_at->toIso8601String(),
                 ])->values(),
             'countries' => Country::orderBy('sort_order')->get()
                 ->map(fn (Country $country) => ['id' => $country->id, 'name' => $country->translate('name', 'nl'), 'flag' => $country->flag()])->values(),

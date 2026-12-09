@@ -31,6 +31,12 @@ class JourneyDay extends Model
         return $this->belongsTo(Country::class);
     }
 
+    /** Photos linked to this day (e.g. the sleeping spot, or photos added from the app). */
+    public function gallery(): HasMany
+    {
+        return $this->hasMany(GalleryItem::class);
+    }
+
     public function articles(): HasMany
     {
         return $this->hasMany(Article::class);

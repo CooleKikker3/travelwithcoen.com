@@ -83,6 +83,7 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::middleware([AppTokenAuth::class, 'throttle:120,1'])->group(function () {
             Route::get('state', [AppController::class, 'show'])->name('state');
             Route::post('sync', [AppController::class, 'sync'])->name('sync');
+            Route::post('photos', [AppController::class, 'photo'])->name('photos');
             Route::post('logout', [AppController::class, 'logout'])->name('logout');
         });
     });
