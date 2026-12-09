@@ -29,6 +29,8 @@ class JourneyEventResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
+    protected static ?string $navigationTooltip = 'Privé notities onderweg: alleen jij ziet ze.';
+
     public static function form(Schema $schema): Schema
     {
         return JourneyEventForm::configure($schema);

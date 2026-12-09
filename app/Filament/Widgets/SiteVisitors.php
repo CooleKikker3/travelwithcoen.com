@@ -35,6 +35,8 @@ class SiteVisitors extends Widget
                 ->select(['users.name', 'users.site_visits', 'users.last_visit_at'])
                 ->addSelect(['week_visits' => DB::table('user_visits')->selectRaw('coalesce(sum(visits), 0)')->whereColumn('user_id', 'users.id')->where('date', '>=', today()->subDays(6)->toDateString()), 'month_visits' => DB::table('user_visits')->selectRaw('coalesce(sum(visits), 0)')->whereColumn('user_id', 'users.id')->where('date', '>=', today()->subDays(29)->toDateString())])
                 ->get(),
+            'countries' => DB::table('site_visits')->where('date', '>=', $since)->groupBy('country')->selectRaw('country, sum(visits) as visits')->having('visits', '>', 0)->orderByDesc('visits')->limit(15)->get(),
+            'countriesToday' => DB::table('site_visits')->where('date', today()->toDateString())->groupBy('country')->selectRaw('country, sum(visits) as visits')->having('visits', '>', 0)->orderByDesc('visits')->get(),
             'devices' => DB::table('site_visits')->where('date', '>=', $since)->groupBy('device')->selectRaw('device, sum(visits) as visits')->pluck('visits', 'device'),
         ];
     }

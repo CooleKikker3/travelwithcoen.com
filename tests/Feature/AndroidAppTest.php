@@ -10,6 +10,7 @@ use App\Models\Article;
 use App\Models\Country;
 use App\Models\GalleryItem;
 use App\Models\JourneyDay;
+use App\Models\JourneyEvent;
 use App\Models\Translation;
 use App\Models\User;
 use App\Support\Settings;
@@ -167,5 +168,25 @@ class AndroidAppTest extends TestCase
         $this->withToken($token)->getJson('/api/app/state')->assertJsonPath('state.translations.0.english', 'Hello');
         $this->withToken($token)->postJson('/api/app/sync', ['translations' => [['id' => $translation->id, 'action' => 'approve', 'english' => 'Hi there']]]);
         $this->assertSame('Hi there', $article->fresh()->translate('title', 'en', fallback: false));
+    }
+
+    public function test_private_notes_from_the_phone_are_only_seen_by_admins(): void
+    {
+        $token = $this->token();
+        $id = '7f1c2a4e-1111-4222-8333-444455556666';
+
+        $this->withToken($token)->postJson('/api/app/sync', ['notes' => [['uuid' => $id, 'occurred_at' => '2027-08-01T10:00:00Z', 'type' => 'meeting', 'title' => 'Aardige boer', 'description' => 'Kreeg appels', 'latitude' => 52.2, 'longitude' => 4.5]]])
+            ->assertJsonPath('saved.notes', [$id])
+            ->assertJsonPath('state.notes.0.title', 'Aardige boer');
+        $event = JourneyEvent::where('client_uuid', $id)->firstOrFail();
+        $this->assertFalse($event->is_public);
+        $this->assertSame(0, Translation::count());
+
+        // Never for visitors or family, also not after the tracking delay.
+        $this->assertSame(0, JourneyEvent::visibleTo(null)->count());
+        $this->assertSame(0, JourneyEvent::visibleTo(User::factory()->create(['role' => Role::TrustedViewer]))->count());
+        $this->assertSame(1, JourneyEvent::visibleTo(User::where('role', Role::Admin)->first())->count());
+
+        $this->withToken($token)->postJson('/api/app/sync', ['deleted_notes' => [$id]])->assertJsonPath('state.notes', []);
     }
 }

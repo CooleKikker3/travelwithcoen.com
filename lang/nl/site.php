@@ -58,7 +58,7 @@ Om de website goed te laten werken, gebruikt hij een paar kleine bestandjes in j
 
 Ik houd bij hoe vaak een verhaal gelezen wordt. Dat telt één keer per bezoek en er wordt niets over jou bij opgeslagen: alleen het getal gaat omhoog. Klik je op een link in een van mijn Instagram-verhalen, dan tel ik ook dat, met alleen het verhaal, de taal en het tijdstip.
 
-Daarnaast tel ik bezoeken aan de hele site: per dag, per pagina, van wat voor soort website je kwam (bijvoorbeeld Google of Instagram) en of je een telefoon of een computer gebruikt. Er worden alleen totalen bewaard, geen IP-adres en niets anders waaraan jij te herkennen bent. Daarvoor is geen extra cookie nodig: de sessiecookie hierboven zorgt er alleen voor dat een bezoek met meerdere pagina\'s als één bezoek telt.
+Daarnaast tel ik bezoeken aan de hele site: per dag, per pagina, van wat voor soort website je kwam (bijvoorbeeld Google of Instagram) of je een telefoon of een computer gebruikt en uit welk land je komt (dat leidt Cloudflare af uit je IP-adres). Er worden alleen totalen bewaard, geen IP-adres en niets anders waaraan jij te herkennen bent. Daarvoor is geen extra cookie nodig: de sessiecookie hierboven zorgt er alleen voor dat een bezoek met meerdere pagina\'s als één bezoek telt.
 
 Zoals bijna elke webserver houdt ook deze een technisch logboek bij, met onder meer je IP-adres en welke pagina je opvroeg. Dat gebruik ik alleen om storingen en misbruik op te sporen, en het wordt na een tijdje automatisch gewist.
 

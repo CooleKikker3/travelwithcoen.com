@@ -57,6 +57,20 @@
                 @endforelse
                 <div style="{{ $muted }};margin-top:.4rem">"Direct": getypt, een bladwijzer, of een app die niet zegt waar de link stond (zoals WhatsApp).</div>
             </div>
+            <div>
+                <div style="font-weight:600;margin-bottom:.4rem">Uit welk land (bezoekers)</div>
+                <div style="display:grid;grid-template-columns:1fr auto auto;gap:0 1rem">
+                    <span style="{{ $muted }}">Land</span><span style="{{ $muted }};text-align:right">Vandaag</span><span style="{{ $muted }};text-align:right">30 dagen</span>
+                    @forelse ($countries as $c)
+                        <span style="padding:.3rem 0;{{ $row }}">{{ \App\Support\SiteVisits::countryLabel($c->country) }}</span>
+                        <span style="padding:.3rem 0;{{ $row }};text-align:right">{{ $countriesToday->firstWhere('country', $c->country)?->visits ?? 0 }}</span>
+                        <span style="padding:.3rem 0;{{ $row }};text-align:right">{{ $c->visits }}</span>
+                    @empty
+                        <span style="{{ $muted }}">Nog niets geteld.</span><span></span><span></span>
+                    @endforelse
+                </div>
+                <div style="{{ $muted }};margin-top:.4rem">Via Cloudflare, op basis van het IP-adres (dat wordt niet bewaard). "Onbekend": geteld vóór 14 december 2026, of Cloudflare wist het niet.</div>
+            </div>
         </div>
 
         @if ($family->isNotEmpty())

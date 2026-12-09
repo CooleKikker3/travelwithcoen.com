@@ -4,13 +4,12 @@ namespace App\Models;
 
 use App\Enums\EventType;
 use App\Models\Concerns\HasTranslations;
-use App\Support\TrackingPrivacy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['occurred_at', 'type', 'title', 'description', 'country_id', 'latitude', 'longitude', 'is_public'])]
+#[Fillable(['occurred_at', 'type', 'title', 'description', 'country_id', 'latitude', 'longitude', 'is_public', 'client_uuid'])]
 class JourneyEvent extends Model
 {
     use HasTranslations;
@@ -19,9 +18,6 @@ class JourneyEvent extends Model
 
     /** Written in Dutch first; English is optional (falls back to Dutch). */
     protected string $mainLocale = 'nl';
-
-    /** Translated automatically to English, checked on the "Vertalingen" page. */
-    protected array $autoTranslate = ['title', 'description'];
 
     protected string $slugSource = 'title';
 
@@ -41,16 +37,10 @@ class JourneyEvent extends Model
         return $this->belongsTo(Country::class);
     }
 
-    /** Admins see all; others see public events, guests only after the tracking delay. */
+    /** Events are private notes for the road: only admins see them (also on the maps), never visitors or family. */
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
-        if ($user?->isAdmin()) {
-            return $query;
-        }
-
-        $cutoff = TrackingPrivacy::cutoff($user);
-
-        return $query->where('is_public', true)->when($cutoff, fn ($q) => $q->where('occurred_at', '<=', $cutoff));
+        return $user?->isAdmin() ? $query : $query->whereRaw('1 = 0');
     }
 
     // Events have no slug column.

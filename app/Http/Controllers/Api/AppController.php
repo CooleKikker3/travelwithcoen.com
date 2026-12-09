@@ -6,6 +6,7 @@ use App\Enums\ArticleStatus;
 use App\Enums\ArticleType;
 use App\Enums\CountryStatus;
 use App\Enums\DayType;
+use App\Enums\EventType;
 use App\Enums\Overnight;
 use App\Http\Controllers\Controller;
 use App\Models\AppPhoto;
@@ -15,9 +16,11 @@ use App\Models\BudgetExpense;
 use App\Models\Country;
 use App\Models\GalleryItem;
 use App\Models\JourneyDay;
+use App\Models\JourneyEvent;
 use App\Models\Translation;
 use App\Models\User;
 use App\Services\AutoTranslation;
+use App\Support\CountryLocator;
 use App\Support\MediaStorage;
 use App\Support\Polyline;
 use App\Support\RouteGeometry;
@@ -85,7 +88,7 @@ class AppController extends Controller
      */
     public function sync(Request $request): JsonResponse
     {
-        $saved = ['days' => [], 'stories' => [], 'deleted_days' => [], 'expenses' => []];
+        $saved = ['days' => [], 'stories' => [], 'deleted_days' => [], 'expenses' => [], 'notes' => []];
         $rejected = [];
 
         foreach ((array) $request->input('days', []) as $day) {
@@ -117,6 +120,29 @@ class AppController extends Controller
         if ($request->has('budget_daily') && (is_numeric($request->input('budget_daily')) || $request->input('budget_daily') === null)) {
             Settings::set(['budget_daily' => $request->input('budget_daily') === null ? null : round((float) $request->input('budget_daily'), 2)]);
         }
+        // Private notes (journey events), matched on the phone's uuid; a location places them on the maps (admins only).
+        foreach ((array) $request->input('notes', []) as $note) {
+            $v = Validator::make((array) $note, ['uuid' => ['required', 'uuid'], 'occurred_at' => ['required', 'date'], 'type' => ['nullable', Rule::enum(EventType::class)], 'title' => ['required', 'string', 'max:150'], 'description' => ['nullable', 'string', 'max:10000'], 'latitude' => ['nullable', 'numeric', 'between:-90,90'], 'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude']]);
+            if ($v->fails()) {
+                $rejected[] = ['kind' => 'note', 'key' => $note['uuid'] ?? null, 'errors' => $v->errors()->toArray()];
+
+                continue;
+            }
+            $data = $v->validated();
+            $event = JourneyEvent::firstOrNew(['client_uuid' => $data['uuid']]);
+            $event->fill([
+                'occurred_at' => Carbon::parse($data['occurred_at']),
+                'type' => $data['type'] ?? EventType::Other,
+                'title' => ['nl' => $data['title']],
+                'description' => ['nl' => $data['description'] ?? null],
+                'latitude' => $data['latitude'] ?? null,
+                'longitude' => $data['longitude'] ?? null,
+                'is_public' => false,
+                'country_id' => isset($data['latitude']) ? (app(CountryLocator::class)->locate((float) $data['latitude'], (float) $data['longitude']) ?? $event->country_id) : $event->country_id,
+            ])->save();
+            $saved['notes'][] = $data['uuid'];
+        }
+        JourneyEvent::whereIn('client_uuid', array_filter((array) $request->input('deleted_notes', []), 'is_string'))->delete();
         // Translations approved (with the English as edited on the phone, plain texts only) or skipped.
         foreach ((array) $request->input('translations', []) as $action) {
             $translation = Translation::where('status', 'ready')->find($action['id'] ?? 0);
@@ -338,6 +364,20 @@ class AppController extends Controller
                 'english' => $t->isHtml() ? Str::limit(trim(strip_tags(str_replace('</p>', "</p>\n", (string) $t->suggestion))), 1500) : $t->suggestion,
             ])->values(),
             'budget' => $this->budget(),
+            // Private notes (journey events); every note gets a phone id once.
+            'notes' => JourneyEvent::latest('occurred_at')->limit(100)->get()
+                ->each(fn (JourneyEvent $event) => $event->client_uuid ?: $event->forceFill(['client_uuid' => (string) Str::uuid()])->saveQuietly())
+                ->map(fn (JourneyEvent $event) => [
+                    'uuid' => $event->client_uuid,
+                    'occurred_at' => $event->occurred_at->toIso8601String(),
+                    'type' => $event->type?->value,
+                    'title' => $event->translate('title', 'nl'),
+                    'description' => $event->translate('description', 'nl', fallback: false),
+                    'latitude' => $event->latitude,
+                    'longitude' => $event->longitude,
+                ])->values(),
+            'note_uuids' => JourneyEvent::whereNotNull('client_uuid')->pluck('client_uuid')->values(),
+            'event_types' => collect(EventType::cases())->map(fn (EventType $t) => ['value' => $t->value, 'label' => $t->getLabel()])->values(),
             // Own visitor counter (Statistieken page), just the totals.
             'visitors' => ['today' => SiteVisits::totals(today()->toDateString()), 'week' => SiteVisits::totals(today()->subDays(6)->toDateString())],
             'day_types' => collect(DayType::cases())->map(fn (DayType $t) => ['value' => $t->value, 'label' => $t->getLabel()])->values(),

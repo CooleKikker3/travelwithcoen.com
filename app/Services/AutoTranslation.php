@@ -8,7 +8,6 @@ use App\Models\CountryRoute;
 use App\Models\EquipmentItem;
 use App\Models\Faq;
 use App\Models\GalleryItem;
-use App\Models\JourneyEvent;
 use App\Models\Translation;
 use App\Support\SiteTexts;
 use Illuminate\Database\Eloquent\Model;
@@ -30,7 +29,7 @@ class AutoTranslation
     private const MAX_ATTEMPTS = 5;
 
     /** Models with automatic translation (see their $autoTranslate). */
-    public const MODELS = [Article::class, EquipmentItem::class, Country::class, CountryRoute::class, JourneyEvent::class, GalleryItem::class, Faq::class];
+    public const MODELS = [Article::class, EquipmentItem::class, Country::class, CountryRoute::class, GalleryItem::class, Faq::class];
 
     public function __construct(private GoogleTranslate $google) {}
 

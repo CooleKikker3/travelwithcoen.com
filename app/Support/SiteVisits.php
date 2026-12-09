@@ -35,12 +35,32 @@ class SiteVisits
             'path' => mb_substr('/'.ltrim($request->path(), '/'), 0, 255),
             'source' => self::source($request),
             'device' => preg_match('/Mobi|Android|iPhone|iPad/i', (string) $request->userAgent()) ? 'mobile' : 'desktop',
+            'country' => self::country($request),
             'views' => 1,
             'visits' => $first ? 1 : 0, // visitors (per day)
-        ]], ['date', 'path', 'source', 'device'], [
+        ]], ['date', 'path', 'source', 'device', 'country'], [
             'views' => DB::raw('site_visits.views + excluded.views'),
             'visits' => DB::raw('site_visits.visits + excluded.visits'),
         ]);
+    }
+
+    /** Country of the visitor from Cloudflare (CF-IPCountry, based on the IP address, which is not stored); '' = unknown. */
+    public static function country(Request $request): string
+    {
+        $code = strtoupper((string) $request->header('CF-IPCountry'));
+
+        return preg_match('/^[A-Z]{2}$/', $code) && ! in_array($code, ['XX', 'T1'], true) ? $code : '';
+    }
+
+    /** Country name in Dutch with its flag, for the Statistieken page. */
+    public static function countryLabel(string $code): string
+    {
+        if ($code === '') {
+            return 'Onbekend';
+        }
+        $flag = implode('', array_map(fn ($c) => mb_chr(0x1F1E6 + ord($c) - 65), str_split($code)));
+
+        return $flag.' '.(class_exists(\Locale::class) ? \Locale::getDisplayRegion('-'.$code, 'nl') : $code);
     }
 
     /** Where the visitor came from (the referring site), "site" for a click within this site. */

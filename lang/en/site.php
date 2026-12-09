@@ -58,7 +58,7 @@ To work properly, the website uses a few small files in your browser (cookies). 
 
 I keep track of how often a story is read. It counts once per visit and nothing about you is stored: only the number goes up. If you click a link in one of my Instagram stories, I count that too, with only the story, the language and the time.
 
-I also count visits to the whole site: per day, per page, what kind of website you came from (for example Google or Instagram) and whether you use a phone or a computer. Only totals are kept, no IP address and nothing else that could identify you. No extra cookie is needed for this: the session cookie above only makes a visit of several pages count as one visit.
+I also count visits to the whole site: per day, per page, what kind of website you came from (for example Google or Instagram) and whether you use a phone or a computer and which country you are in (Cloudflare derives that from your IP address). Only totals are kept, no IP address and nothing else that could identify you. No extra cookie is needed for this: the session cookie above only makes a visit of several pages count as one visit.
 
 Like almost every web server, this one keeps a technical log, including your IP address and which page you requested. I only use it to track down problems and misuse, and it is deleted automatically after a while.
 
