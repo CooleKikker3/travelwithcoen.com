@@ -171,8 +171,8 @@ textarea { min-height: 120px; resize: none; overflow: hidden; line-height: 1.55;
 .block.photo input { margin-top: 8px; font-family: var(--hand); font-size: 1.3rem; border-style: dashed; }
 .block.raw .preview { max-height: 160px; overflow: hidden; color: var(--muted); font-size: .9rem; -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
 .block.raw .preview img { max-width: 30%; border-radius: 6px; margin: 2px; }
-.addbar { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px; border-radius: 22px; background: var(--forest-900) var(--topo); box-shadow: 0 12px 30px -10px rgb(14 28 19 / .6); }
-.addbar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; border: 0; border-radius: 16px; background: rgb(255 255 255 / .08); color: var(--sage-100); font-weight: 800; font-size: .9rem; }
+.addbar { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; border-radius: 22px; background: var(--forest-900) var(--topo); box-shadow: 0 12px 30px -10px rgb(14 28 19 / .6); }
+.addbar button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 0; border-radius: 16px; background: rgb(255 255 255 / .08); color: var(--sage-100); font-weight: 800; font-size: .9rem; }
 .addbar button:active { background: var(--fern-300); color: var(--forest-950); }
 
 /* Login */

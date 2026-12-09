@@ -116,12 +116,13 @@ function toast(text) {
 }
 
 /** Lets me pick photos (camera or gallery) and shrinks them to a JPEG of max 2400 px; drops EXIF/GPS on the way. */
-function pickPhotos({ multiple = true } = {}) {
+function pickPhotos({ multiple = true, camera = false } = {}) {
     return new Promise((resolve) => {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = 'image/*';
-        input.multiple = multiple;
+        input.multiple = multiple && !camera;
+        if (camera) input.capture = 'environment'; // opens the camera straight away
         input.onchange = async () => {
             const blobs = [];
             for (const file of input.files) {
@@ -417,7 +418,8 @@ function stamp(item) {
 const photoStrip = (date) => `
     <div class="photos">
         ${dayPhotos(date).map((p) => `<div class="polaroid"><img src="${esc(p.url)}" alt="" loading="lazy">${p.waiting ? `<span class="wait">${icon('cloudOff')}</span>` : ''}</div>`).join('')}
-        <button type="button" class="add-photo" data-day-photo="${date}">${icon('camera')}Foto's</button>
+        <button type="button" class="add-photo" data-day-photo="${date}" data-camera>${icon('camera')}Camera</button>
+        <button type="button" class="add-photo" data-day-photo="${date}">${icon('image')}Galerij</button>
     </div>`;
 
 function todayView() {
@@ -673,7 +675,8 @@ function editorView() {
         <nav class="addbar">
             <button data-add="text">${icon('text')} Tekst</button>
             <button data-add="heading">${icon('heading')} Kopje</button>
-            <button data-add="photo">${icon('camera')} Foto</button>
+            <button data-add="photo">${icon('image')} Foto</button>
+            <button data-add="camera">${icon('camera')} Camera</button>
         </nav>
     </div>`;
 }
@@ -767,7 +770,7 @@ document.addEventListener('click', async (event) => {
     }
     if (d.story) { sheet = null; openEditor(d.story); }
     if (d.dayPhoto) {
-        const blobs = await pickPhotos();
+        const blobs = await pickPhotos({ camera: 'camera' in d });
         if (!blobs.length) return;
         const caption = (prompt(blobs.length === 1 ? 'Onderschrift (mag leeg blijven)' : 'Onderschrift voor deze foto\'s (mag leeg blijven)') ?? '').trim();
         await addPhotos(blobs, { for: 'day', date: d.dayPhoto, caption });
@@ -841,8 +844,8 @@ document.addEventListener('click', async (event) => {
         redrawEditor();
     }
     if (d.add) {
-        if (d.add === 'photo') {
-            const ids = await addPhotos(await pickPhotos(), { for: 'story' });
+        if (d.add === 'photo' || d.add === 'camera') {
+            const ids = await addPhotos(await pickPhotos({ camera: d.add === 'camera' }), { for: 'story' });
             if (!ids.length) return;
             ids.forEach((id) => s.blocks.push({ type: 'photo', photo: id, caption: '' }));
         } else {
@@ -854,7 +857,7 @@ document.addEventListener('click', async (event) => {
         window.scrollTo(0, y);
         const blocks = document.querySelectorAll('.block');
         blocks[blocks.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        if (d.add !== 'photo') blocks[blocks.length - 1]?.querySelector('textarea,input')?.focus({ preventScroll: true });
+        if (d.add === 'text' || d.add === 'heading') blocks[blocks.length - 1]?.querySelector('textarea,input')?.focus({ preventScroll: true });
     }
     if (d.move) {
         const i = Number(d.i);
