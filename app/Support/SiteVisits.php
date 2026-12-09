@@ -16,15 +16,18 @@ class SiteVisits
 
     public static function record(Request $request): void
     {
-        $first = ! $request->hasSession() || ! $request->session()->has('visit_counted');
+        // A visitor = one browser on one day: the first page of the day counts as a visitor, every page as a page view.
+        $first = ! $request->hasSession() || $request->session()->get('visit_day') !== today()->toDateString();
         if ($first && $request->hasSession()) {
-            $request->session()->put('visit_counted', true);
+            $request->session()->put('visit_day', today()->toDateString());
         }
 
-        // Family accounts (logged in, not admins): how often they come by.
-        if ($first && $request->user()) {
-            $request->user()->newQuery()->whereKey($request->user()->getKey())->toBase()->update(['site_visits' => DB::raw('site_visits + 1'), 'last_visit_at' => now()]);
-            DB::table('user_visits')->upsert([['user_id' => $request->user()->getKey(), 'date' => today()->toDateString(), 'visits' => 1]], ['user_id', 'date'], ['visits' => DB::raw('user_visits.visits + excluded.visits')]);
+        // Family accounts (logged in, not admins): days they came by, and their last page view.
+        if ($user = $request->user()) {
+            $user->newQuery()->whereKey($user->getKey())->toBase()->update($first ? ['site_visits' => DB::raw('site_visits + 1'), 'last_visit_at' => now()] : ['last_visit_at' => now()]);
+            if ($first) {
+                DB::table('user_visits')->upsert([['user_id' => $user->getKey(), 'date' => today()->toDateString(), 'visits' => 1]], ['user_id', 'date'], ['visits' => DB::raw('user_visits.visits + excluded.visits')]);
+            }
         }
 
         DB::table('site_visits')->upsert([[
@@ -33,7 +36,7 @@ class SiteVisits
             'source' => self::source($request),
             'device' => preg_match('/Mobi|Android|iPhone|iPad/i', (string) $request->userAgent()) ? 'mobile' : 'desktop',
             'views' => 1,
-            'visits' => $first ? 1 : 0,
+            'visits' => $first ? 1 : 0, // visitors (per day)
         ]], ['date', 'path', 'source', 'device'], [
             'views' => DB::raw('site_visits.views + excluded.views'),
             'visits' => DB::raw('site_visits.visits + excluded.visits'),

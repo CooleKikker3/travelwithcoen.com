@@ -26,8 +26,8 @@ class VisitorCards extends StatsOverviewWidget
         $week = SiteVisits::totals(today()->subDays(6)->toDateString());
 
         return [
-            Stat::make('Bezoekers vandaag', number_format($today['visits'], 0, ',', '.'))->description("{$today['views']} pagina's · eigen teller")->icon('heroicon-o-users'),
-            Stat::make('Bezoekers laatste 7 dagen', number_format($week['visits'], 0, ',', '.'))->description("{$week['views']} pagina's · eigen teller")->icon('heroicon-o-calendar-days'),
+            Stat::make('Bezoekers vandaag', number_format($today['visits'], 0, ',', '.'))->description("verschillende bezoekers · {$today['views']} paginaweergaven")->icon('heroicon-o-users'),
+            Stat::make('Bezoekers laatste 7 dagen (per dag opgeteld)', number_format($week['visits'], 0, ',', '.'))->description("{$week['views']} paginaweergaven · eigen teller")->icon('heroicon-o-calendar-days'),
         ];
     }
 }

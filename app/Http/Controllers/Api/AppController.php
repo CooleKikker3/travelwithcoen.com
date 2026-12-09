@@ -339,7 +339,7 @@ class AppController extends Controller
             ])->values(),
             'budget' => $this->budget(),
             // Own visitor counter (Statistieken page), just the totals.
-            'visitors' => ['today' => SiteVisits::totals(today()->toDateString())['visits'], 'week' => SiteVisits::totals(today()->subDays(6)->toDateString())['visits']],
+            'visitors' => ['today' => SiteVisits::totals(today()->toDateString()), 'week' => SiteVisits::totals(today()->subDays(6)->toDateString())],
             'day_types' => collect(DayType::cases())->map(fn (DayType $t) => ['value' => $t->value, 'label' => $t->getLabel()])->values(),
         ];
     }

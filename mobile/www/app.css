@@ -226,3 +226,5 @@ button.update { width: 100%; border: 0; text-align: left; font: inherit; }
 .visitors .ico { color: var(--fern-400); }
 .visitors span { color: var(--muted); font-size: .8rem; font-weight: 700; }
 .visitors strong { font: 800 1.6rem/1.1 var(--display); color: var(--forest-800); }
+.visitors small { color: var(--muted); font-size: .72rem; }
+.visitors-note { margin: -6px 4px 0; color: var(--muted); font-size: .75rem; text-align: center; }

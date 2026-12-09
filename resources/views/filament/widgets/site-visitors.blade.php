@@ -6,7 +6,7 @@
     $total = max(1, $devices->sum());
 @endphp
 <x-filament-widgets::widget>
-    <x-filament::section icon="heroicon-o-users" heading="Bezoekers · eigen teller" description="Telt álle bezoekers, zonder cookies en zonder persoonsgegevens: volledig, maar met weinig details. Bots en jijzelf (ingelogd) tellen niet mee.">
+    <x-filament::section icon="heroicon-o-users" heading="Bezoekers · eigen teller" description="Telt álle bezoekers, zonder cookies en zonder persoonsgegevens: volledig, maar met weinig details. Bots en jijzelf (ingelogd) tellen niet mee. Bezoekers = verschillende bezoekers per dag (dezelfde telefoon of computer telt één keer per dag; bij 7 en 30 dagen opgeteld per dag). Paginaweergaven = elke pagina die geopend wordt.">
         <div style="{{ $card }};margin-bottom:1.25rem;font-size:.875rem;background:rgba(128,128,128,.08)">
             Meer details (land, leestijd, stad, terugkerende bezoekers) staan in
             <a href="https://analytics.google.com/" target="_blank" rel="noopener" style="font-weight:600;text-decoration:underline">Google Analytics</a>.
@@ -18,17 +18,17 @@
                 <div style="{{ $card }}">
                     <div style="{{ $muted }}">{{ $label }}</div>
                     <div style="font-size:1.75rem;font-weight:700;line-height:1.2">{{ number_format($n['visits'], 0, ',', '.') }}</div>
-                    <div style="{{ $muted }}">bezoeken · {{ number_format($n['views'], 0, ',', '.') }} pagina's</div>
+                    <div style="{{ $muted }}">bezoekers · {{ number_format($n['views'], 0, ',', '.') }} paginaweergaven</div>
                 </div>
             @endforeach
             <div style="{{ $card }}">
                 <div style="{{ $muted }}">Op een telefoon (30 d)</div>
                 <div style="font-size:1.75rem;font-weight:700;line-height:1.2">{{ round(($devices['mobile'] ?? 0) / $total * 100) }}%</div>
-                <div style="{{ $muted }}">van de bezoeken</div>
+                <div style="{{ $muted }}">van de bezoekers</div>
             </div>
         </div>
 
-        <div style="margin-top:1.5rem;{{ $muted }};font-weight:600">Bezoeken per dag (laatste 14 dagen)</div>
+        <div style="margin-top:1.5rem;{{ $muted }};font-weight:600">Bezoekers per dag (laatste 14 dagen)</div>
         <div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:.5rem">
             @foreach ($days as $day)
                 <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%">
@@ -41,7 +41,7 @@
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin-top:1.75rem;font-size:.875rem">
             <div>
-                <div style="font-weight:600;margin-bottom:.4rem">Meest bekeken pagina's (30 dagen)</div>
+                <div style="font-weight:600;margin-bottom:.4rem">Meest bekeken pagina's (paginaweergaven, 30 dagen)</div>
                 @forelse ($pages as $page)
                     <div style="display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;{{ $row }}"><a href="{{ url($page->path) }}" target="_blank" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $page->path }}</a><span>{{ $page->views }}</span></div>
                 @empty
@@ -49,7 +49,7 @@
                 @endforelse
             </div>
             <div>
-                <div style="font-weight:600;margin-bottom:.4rem">Waar bezoekers vandaan komen (30 dagen)</div>
+                <div style="font-weight:600;margin-bottom:.4rem">Waar bezoekers vandaan komen (bezoekers, 30 dagen)</div>
                 @forelse ($sources as $source)
                     <div style="display:flex;justify-content:space-between;padding:.3rem 0;{{ $row }}"><span>{{ \App\Support\SiteVisits::SOURCES[$source->source] ?? $source->source }}</span><span>{{ $source->visits }}</span></div>
                 @empty
@@ -62,11 +62,11 @@
         @if ($family->isNotEmpty())
             <div style="margin-top:1.75rem;font-size:.875rem">
                 <div style="font-weight:600;margin-bottom:.4rem">Familie (ingelogd)</div>
-                <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:.5rem;padding:.3rem 0;{{ $muted }};font-weight:600"><span>Naam</span><span style="text-align:right">7 dagen</span><span style="text-align:right">30 dagen</span><span style="text-align:right">Totaal</span><span style="text-align:right">Laatst</span></div>
+                <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:.5rem;padding:.3rem 0;{{ $muted }};font-weight:600"><span>Naam</span><span style="text-align:right">Dagen (7 d)</span><span style="text-align:right">Dagen (30 d)</span><span style="text-align:right">Dagen totaal</span><span style="text-align:right">Laatst</span></div>
                 @foreach ($family as $member)
-                    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:.5rem;padding:.3rem 0;{{ $row }}"><span>{{ $member->name }}</span><span style="text-align:right">{{ $member->week_visits }}×</span><span style="text-align:right">{{ $member->month_visits }}×</span><span style="text-align:right">{{ $member->site_visits }}×</span><span style="text-align:right;opacity:.65">{{ $member->last_visit_at?->diffForHumans() ?? 'nog nooit' }}</span></div>
+                    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:.5rem;padding:.3rem 0;{{ $row }}"><span>{{ $member->name }}</span><span style="text-align:right">{{ $member->week_visits }}</span><span style="text-align:right">{{ $member->month_visits }}</span><span style="text-align:right">{{ $member->site_visits }}</span><span style="text-align:right;opacity:.65">{{ $member->last_visit_at?->diffForHumans() ?? 'nog nooit' }}</span></div>
                 @endforeach
-                <div style="{{ $muted }};margin-top:.4rem">Telt alleen bezoeken waarbij iemand is ingelogd (vanaf 9 december 2026).</div>
+                <div style="{{ $muted }};margin-top:.4rem">Aantal dagen dat iemand ingelogd langs is geweest (vanaf 9 december 2026); vaker op één dag telt als één.</div>
             </div>
         @endif
     </x-filament::section>
