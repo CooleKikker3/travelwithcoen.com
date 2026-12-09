@@ -10,6 +10,7 @@ use App\Models\Article;
 use App\Models\Country;
 use App\Models\GalleryItem;
 use App\Models\JourneyDay;
+use App\Models\Translation;
 use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -132,5 +133,39 @@ class AndroidAppTest extends TestCase
         $this->getJson('/api/app/version')->assertOk()->assertJson(['version' => '0.2.0', 'code' => 2])->assertJsonPath('url', fn ($url) => str_ends_with($url, 'app/twc.apk'));
 
         $this->actingAs($this->admin())->get('/admin/android-app')->assertOk()->assertSee('Download de app (versie 0.2.0)');
+    }
+
+    public function test_days_deleted_on_the_phone_are_deleted_and_the_state_lists_all_dates(): void
+    {
+        $token = $this->token();
+        JourneyDay::create(['date' => '2027-07-26', 'type' => 'walk']);
+        JourneyDay::create(['date' => '2027-07-27', 'type' => 'walk']);
+
+        $this->withToken($token)->postJson('/api/app/sync', ['deleted_days' => ['2027-07-26', 'nonsense']])
+            ->assertJsonPath('saved.deleted_days', ['2027-07-26'])
+            ->assertJsonPath('state.day_dates', ['2027-07-27']);
+        $this->assertSame(1, JourneyDay::count());
+    }
+
+    public function test_private_budget_and_translations_from_the_phone(): void
+    {
+        $token = $this->token();
+        JourneyDay::create(['date' => today()->subDays(2)->toDateString(), 'type' => 'walk']);
+        $uuid = '3f2b8c1e-9d4a-4e6b-8f7a-1c2d3e4f5a6b';
+
+        $state = $this->withToken($token)->postJson('/api/app/sync', [
+            'budget_daily' => 40,
+            'expenses' => [['uuid' => $uuid, 'date' => today()->toDateString(), 'amount' => 12.5, 'note' => 'Brood'], ['uuid' => 'x', 'date' => 'nope', 'amount' => 'a']],
+        ])->assertJsonPath('saved.expenses', [$uuid])->assertJsonPath('rejected.0.kind', 'expense')->json('state.budget');
+        $this->assertEquals([40, 3, 12.5, 'Brood'], [$state['daily'], $state['days'], $state['spent'], $state['expenses'][0]['note']]);
+
+        $this->withToken($token)->postJson('/api/app/sync', ['deleted_expenses' => [$uuid]])->assertJsonPath('state.budget.spent', 0);
+        $this->get('/')->assertDontSee('Brood');
+
+        $article = Article::create(['type' => 'preparation', 'title' => ['nl' => 'Hallo'], 'status' => 'draft']);
+        $translation = Translation::updateOrCreate(['translatable_type' => Article::class, 'translatable_id' => $article->id, 'field' => 'title'], ['source' => 'Hallo', 'suggestion' => 'Hello', 'status' => 'ready']);
+        $this->withToken($token)->getJson('/api/app/state')->assertJsonPath('state.translations.0.english', 'Hello');
+        $this->withToken($token)->postJson('/api/app/sync', ['translations' => [['id' => $translation->id, 'action' => 'approve', 'english' => 'Hi there']]]);
+        $this->assertSame('Hi there', $article->fresh()->translate('title', 'en', fallback: false));
     }
 }

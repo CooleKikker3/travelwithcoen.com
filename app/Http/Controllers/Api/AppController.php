@@ -11,17 +11,24 @@ use App\Http\Controllers\Controller;
 use App\Models\AppPhoto;
 use App\Models\AppToken;
 use App\Models\Article;
+use App\Models\BudgetExpense;
 use App\Models\Country;
 use App\Models\GalleryItem;
 use App\Models\JourneyDay;
+use App\Models\Translation;
 use App\Models\User;
+use App\Services\AutoTranslation;
 use App\Support\MediaStorage;
+use App\Support\Polyline;
+use App\Support\RouteGeometry;
 use App\Support\Settings;
 use App\Support\StoryBlocks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -77,7 +84,7 @@ class AppController extends Controller
      */
     public function sync(Request $request): JsonResponse
     {
-        $saved = ['days' => [], 'stories' => []];
+        $saved = ['days' => [], 'stories' => [], 'deleted_days' => [], 'expenses' => []];
         $rejected = [];
 
         foreach ((array) $request->input('days', []) as $day) {
@@ -87,6 +94,39 @@ class AppController extends Controller
         foreach ((array) $request->input('stories', []) as $story) {
             $errors = $this->saveStory((array) $story);
             $errors ? $rejected[] = ['kind' => 'story', 'key' => $story['uuid'] ?? null, 'errors' => $errors] : $saved['stories'][] = $story['uuid'];
+        }
+        // Days deleted on the phone (a date that was changed on the phone again is sent in days instead).
+        foreach (array_filter((array) $request->input('deleted_days', []), fn ($date) => is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) as $date) {
+            JourneyDay::whereDate('date', $date)->get()->each->delete();
+            $saved['deleted_days'][] = $date;
+        }
+
+        // Expenses of the private budget tracker (phone-made uuids), deleted ones, and the daily budget.
+        foreach ((array) $request->input('expenses', []) as $expense) {
+            $v = Validator::make((array) $expense, ['uuid' => ['required', 'uuid'], 'date' => ['required', 'date_format:Y-m-d'], 'amount' => ['required', 'numeric', 'between:-100000,100000'], 'note' => ['nullable', 'string', 'max:200']]);
+            if ($v->fails()) {
+                $rejected[] = ['kind' => 'expense', 'key' => $expense['uuid'] ?? null, 'errors' => $v->errors()->toArray()];
+
+                continue;
+            }
+            BudgetExpense::updateOrCreate(['uuid' => $expense['uuid']], Arr::only($v->validated(), ['date', 'amount', 'note']));
+            $saved['expenses'][] = $expense['uuid'];
+        }
+        BudgetExpense::whereIn('uuid', array_filter((array) $request->input('deleted_expenses', []), 'is_string'))->delete();
+        if ($request->has('budget_daily') && (is_numeric($request->input('budget_daily')) || $request->input('budget_daily') === null)) {
+            Settings::set(['budget_daily' => $request->input('budget_daily') === null ? null : round((float) $request->input('budget_daily'), 2)]);
+        }
+        // Translations approved (with the English as edited on the phone, plain texts only) or skipped.
+        foreach ((array) $request->input('translations', []) as $action) {
+            $translation = Translation::where('status', 'ready')->find($action['id'] ?? 0);
+            if (! $translation) {
+                continue;
+            }
+            if (($action['action'] ?? null) === 'approve') {
+                app(AutoTranslation::class)->approve($translation, ! $translation->isHtml() && is_string($action['english'] ?? null) && trim($action['english']) !== '' ? $action['english'] : null);
+            } elseif (($action['action'] ?? null) === 'skip') {
+                $translation->delete();
+            }
         }
 
         return response()->json(['saved' => $saved, 'rejected' => $rejected, 'state' => $this->state()]);
@@ -248,9 +288,12 @@ class AppController extends Controller
     private function state(): array
     {
         App::setLocale('nl');
+        $trackedKm = $this->trackedKm();
 
         return [
             'server_time' => now()->toIso8601String(),
+            // Every date the server knows, so the phone can drop days deleted in the CMS (also older than the list below).
+            'day_dates' => JourneyDay::orderBy('date')->pluck('date')->map(fn ($date) => $date->toDateString())->values(),
             'days' => JourneyDay::query()->select('journey_days.*')->withNumber()->with(['gallery' => fn ($q) => $q->where('kind', 'image')->orderBy('taken_at')])->latest('date')->limit(120)->get()
                 ->map(fn (JourneyDay $day) => [
                     'date' => $day->date->toDateString(),
@@ -264,6 +307,7 @@ class AppController extends Controller
                     'overnight' => $day->overnight?->value,
                     'distance_km' => $day->distance_km,
                     'notes' => $day->notes,
+                    'tracked_km' => $trackedKm[$day->date->toDateString()] ?? null,
                     'photos' => $day->gallery->map(fn (GalleryItem $item) => ['path' => $item->path, 'url' => MediaStorage::url($item->path), 'caption' => $item->translate('caption', 'nl')])->values(),
                 ])->values(),
             // All recent stories, editable on the phone as blocks (StoryBlocks); every story gets a phone id once.
@@ -280,13 +324,68 @@ class AppController extends Controller
                     'cover' => $article->cover_image ? ['path' => $article->cover_image, 'url' => MediaStorage::url($article->cover_image)] : null,
                     'blocks' => StoryBlocks::fromHtml($article->translate('body', 'nl')),
                     'url' => $article->status === ArticleStatus::Published ? $article->url('nl') : null,
+                    'insta_url' => url('/admin/insta-story?article='.$article->id),
                     'updated_at' => $article->updated_at->toIso8601String(),
                 ])->values(),
             'countries' => Country::orderBy('sort_order')->get()
                 ->map(fn (Country $country) => ['id' => $country->id, 'name' => $country->translate('name', 'nl'), 'flag' => $country->flag()])->values(),
             'current_country_id' => Country::where('status', CountryStatus::Current)->value('id'),
             'overnight' => collect(Overnight::cases())->map(fn (Overnight $o) => ['value' => $o->value, 'label' => $o->getLabel()])->values(),
+            'translations' => Translation::where('status', 'ready')->orderBy('id')->limit(60)->get()->map(fn (Translation $t) => [
+                'id' => $t->id, 'item' => $t->itemLabel(), 'field' => $t->fieldLabel(), 'html' => $t->isHtml(),
+                'source' => $t->isHtml() ? Str::limit(trim(strip_tags(str_replace('</p>', "</p>\n", (string) $t->source))), 1500) : $t->source,
+                'english' => $t->isHtml() ? Str::limit(trim(strip_tags(str_replace('</p>', "</p>\n", (string) $t->suggestion))), 1500) : $t->suggestion,
+            ])->values(),
+            'budget' => $this->budget(),
             'day_types' => collect(DayType::cases())->map(fn (DayType $t) => ['value' => $t->value, 'label' => $t->getLabel()])->values(),
+        ];
+    }
+
+    /** Km per day according to the GPS track (walked_lines level 3, ~40 m detail), date => km. */
+    private function trackedKm(): array
+    {
+        $km = [];
+        foreach (DB::table('walked_lines')->where('level', 3)->where('day', '>=', now()->subDays(130)->toDateString())->get(['day', 'line']) as $row) {
+            $points = Polyline::decode($row->line);
+            $sum = 0.0;
+            for ($i = 1; $i < count($points); $i++) {
+                $sum += RouteGeometry::haversine($points[$i - 1], $points[$i]);
+            }
+            $date = substr((string) $row->day, 0, 10);
+            $km[$date] = round(($km[$date] ?? 0) + $sum, 1);
+        }
+
+        return $km;
+    }
+
+    /**
+     * Private budget: the allowance so far (days since the first journey day, or the first expense, times the daily
+     * budget) against what was spent, per day for the chart, plus the latest expenses.
+     */
+    private function budget(): array
+    {
+        $daily = Settings::get('budget_daily');
+        $perDay = BudgetExpense::selectRaw('date(date) as d, sum(amount) as total')->groupBy('d')->orderBy('d')->pluck('total', 'd');
+        $first = JourneyDay::min('date') ?? $perDay->keys()->first();
+        $start = $first ? Carbon::parse($first)->startOfDay() : today();
+        $series = [];
+        $spent = 0.0;
+        $outside = (float) $perDay->filter(fn ($total, $d) => $d < $start->toDateString())->sum(); // spent before day 1
+        $spent += $outside;
+        for ($day = $start->copy(); $day->lte(today()); $day->addDay()) {
+            $spent += (float) ($perDay[$day->toDateString()] ?? 0);
+            $series[] = [$day->toDateString(), round($spent, 2)];
+        }
+        $spent += (float) $perDay->filter(fn ($total, $d) => $d > today()->toDateString())->sum();
+
+        return [
+            'daily' => $daily === null ? null : (float) $daily,
+            'start' => $start->toDateString(),
+            'days' => count($series),
+            'spent' => round($spent, 2),
+            'series' => $series,
+            'expenses' => BudgetExpense::latest('date')->latest('id')->limit(150)->get()
+                ->map(fn (BudgetExpense $e) => ['uuid' => $e->uuid, 'date' => $e->date->toDateString(), 'amount' => (float) $e->amount, 'note' => $e->note])->values(),
         ];
     }
 }

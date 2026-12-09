@@ -43,12 +43,15 @@ const PATHS = {
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
     walker: '<circle cx="13.5" cy="4" r="2"/><path d="m9 21 2.5-6.5 3 2.5v4"/><path d="M7 11.5 10 8.5h3.5l2.5 3.5 2.5 1"/><path d="m10.5 8.5-1 6"/>',
     download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+    wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V18a2 2 0 0 0 2 2h14V8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="14" r="1.3"/>',
+    share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4"/>',
+    translate: '<path d="M4 5h9M8.5 3v2c0 4-2 7-4.5 8.5M6.5 9c1 2 3 3.5 5 4"/><path d="m12 21 4-9 4 9M13.4 18h5.2"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
 };
 const icon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${PATHS[name]}</svg>`;
 
 // ---------- Storage ----------
-const blank = () => ({ server: DEFAULT_SERVER, token: null, name: null, days: {}, stories: {}, ref: { countries: [], overnight: [], day_types: [], current_country_id: null }, lastSync: null, update: null, editing: null });
+const blank = () => ({ server: DEFAULT_SERVER, token: null, name: null, days: {}, stories: {}, ref: { countries: [], overnight: [], day_types: [], current_country_id: null }, lastSync: null, update: null, editing: null, deletedDays: [], expenses: {}, deletedExpenses: [], budget: null, budgetDaily: null, translations: [], translationActions: [], wifiOnly: false });
 let db;
 try { db = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { db = blank(); }
 // Stories from app 0.1 had a plain text body.
@@ -165,6 +168,7 @@ const dayPhotos = (date) => [
 ];
 
 function putDay(day) {
+    db.deletedDays = db.deletedDays.filter((d) => d !== day.date);
     db.days[day.date] = { ...db.days[day.date], ...day, dirty: true, error: null, rev: (db.days[day.date]?.rev ?? 0) + 1 };
     save();
     render();
@@ -175,7 +179,7 @@ function putDay(day) {
 const storyPhotoIds = (s) => [s.cover?.photo, ...(s.blocks ?? []).map((b) => b.photo)].filter(Boolean);
 const storyReady = (s) => storyPhotoIds(s).every((id) => photos.get(id)?.uploaded);
 const coverUrl = (s) => s.cover?.url ?? photoUrl(s.cover?.photo) ?? (s.blocks ?? []).map((b) => b.url ?? photoUrl(b.photo)).find(Boolean);
-const newStory = () => ({ uuid: uuid(), title: '', excerpt: '', type: 'diary', date: db.days[localDate()] ? localDate() : null, published: false, cover: null, blocks: [{ type: 'text', text: '' }] });
+const newStory = () => ({ local: true, uuid: uuid(), title: '', excerpt: '', type: 'diary', date: db.days[localDate()] ? localDate() : null, published: false, cover: null, blocks: [{ type: 'text', text: '' }] });
 
 function putStory(story) {
     const old = db.stories[story.uuid];
@@ -184,7 +188,11 @@ function putStory(story) {
     sync();
 }
 
-const pending = () => [...Object.values(db.days), ...Object.values(db.stories)].filter((x) => x.dirty);
+const pending = () => [...Object.values(db.days), ...Object.values(db.stories), ...Object.values(db.expenses)].filter((x) => x.dirty);
+const waitingCount = () => pending().length + waitingPhotos().length + db.deletedDays.length + db.deletedExpenses.length + db.translationActions.length + (db.budgetDaily?.dirty ? 1 : 0);
+/** Photos wait while on mobile data when "Foto's alleen via wifi" is on (type is unknown on some phones: then they go). */
+const photosAllowed = () => !(db.wifiOnly && navigator.connection?.type === 'cellular');
+const eur = (n) => Number(n || 0).toLocaleString('nl-NL', { style: 'currency', currency: 'EUR' });
 const waitingPhotos = () => [...photos.values()].filter((p) => !p.uploaded && !p.error);
 
 // ---------- Server ----------
@@ -211,16 +219,17 @@ async function api(path, options = {}) {
 /** Takes the server state; items changed on the phone in the meantime stay as they are on the phone. */
 function applyState(state) {
     db.ref = { countries: state.countries, overnight: state.overnight, day_types: state.day_types, current_country_id: state.current_country_id };
-    const serverDates = new Set(state.days.map((d) => d.date));
-    const oldest = state.days.at(-1)?.date;
     for (const day of state.days) {
         if (!db.days[day.date]?.dirty) db.days[day.date] = { ...day, dirty: false, rev: 0 };
         else Object.assign(db.days[day.date], { number: day.number, photos: day.photos });
     }
-    // Days removed in the CMS disappear here too (only clean ones, within the period the server sent).
-    for (const date of Object.keys(db.days)) {
-        if (!serverDates.has(date) && !db.days[date].dirty && oldest && date >= oldest) delete db.days[date];
-    }
+    // Days removed in the CMS disappear here too (unless changed on the phone since: the phone is leading).
+    const known = new Set(state.day_dates ?? state.days.map((d) => d.date));
+    for (const date of Object.keys(db.days)) if (!known.has(date) && !db.days[date].dirty) delete db.days[date];
+    db.budget = state.budget ?? null;
+    if (!db.budgetDaily?.dirty) db.budgetDaily = { value: state.budget?.daily ?? null };
+    db.translations = (state.translations ?? []).filter((t) => !db.translationActions.some((a) => a.id === t.id));
+    for (const id of Object.keys(db.expenses)) if (!db.expenses[id].dirty) delete db.expenses[id];
     const serverStories = new Set(state.stories.map((s) => s.uuid));
     for (const story of state.stories) {
         if (!db.stories[story.uuid]?.dirty) db.stories[story.uuid] = { ...story, dirty: false, rev: 0 };
@@ -233,6 +242,7 @@ async function uploadPhoto(rec) {
     form.append('uuid', rec.uuid);
     form.append('for', rec.for);
     if (rec.date) form.append('date', rec.date);
+    if (rec.caption) form.append('caption', rec.caption);
     form.append('photo', rec.blob, `${rec.uuid}.jpg`);
     try {
         const result = await api('/api/app/photos', { method: 'POST', body: form });
@@ -250,10 +260,13 @@ async function sync({ manual = false } = {}) {
     renderSync();
     try {
         // 1. Photos of stories first: a story only goes once all its photos are on the server.
-        for (const rec of waitingPhotos().filter((p) => p.for === 'story')) await uploadPhoto(rec);
+        for (const rec of photosAllowed() ? waitingPhotos().filter((p) => p.for === 'story') : []) await uploadPhoto(rec);
 
         const days = Object.values(db.days).filter((d) => d.dirty && !d.error);
         const stories = Object.values(db.stories).filter((s) => s.dirty && !s.error && storyReady(s));
+        const expenses = Object.values(db.expenses).filter((e) => e.dirty && !e.error);
+        const extra = { deleted_days: [...db.deletedDays], deleted_expenses: [...db.deletedExpenses], translations: [...db.translationActions], expenses: expenses.map(({ uuid: id, date, amount, note }) => ({ uuid: id, date, amount, note })) };
+        if (db.budgetDaily?.dirty) extra.budget_daily = db.budgetDaily.value;
         const sent = new Map([...days.map((d) => [`day:${d.date}`, d.rev]), ...stories.map((s) => [`story:${s.uuid}`, s.rev])]);
         const result = await api('/api/app/sync', {
             method: 'POST',
@@ -264,19 +277,25 @@ async function sync({ manual = false } = {}) {
                     cover: cover ? (cover.photo ? { photo: cover.photo } : { path: cover.path }) : null,
                     blocks,
                 })),
+                ...extra,
             }),
         });
         // Saved, unless changed again on the phone while the request was underway.
         for (const date of result.saved.days) if (db.days[date]?.rev === sent.get(`day:${date}`)) db.days[date].dirty = false;
-        for (const id of result.saved.stories) if (db.stories[id]?.rev === sent.get(`story:${id}`)) db.stories[id].dirty = false;
+        for (const id of result.saved.stories) { if (db.stories[id]) db.stories[id].local = false; if (db.stories[id]?.rev === sent.get(`story:${id}`)) db.stories[id].dirty = false; }
+        for (const id of result.saved.expenses ?? []) if (db.expenses[id]) db.expenses[id].dirty = false;
+        db.deletedDays = db.deletedDays.filter((d) => !extra.deleted_days.includes(d));
+        db.deletedExpenses = db.deletedExpenses.filter((id) => !extra.deleted_expenses.includes(id));
+        db.translationActions = db.translationActions.filter((a) => !extra.translations.includes(a));
+        if ('budget_daily' in extra && db.budgetDaily?.value === extra.budget_daily) db.budgetDaily.dirty = false;
         for (const r of result.rejected) {
-            const item = r.kind === 'day' ? db.days[r.key] : db.stories[r.key];
+            const item = r.kind === 'day' ? db.days[r.key] : r.kind === 'expense' ? db.expenses[r.key] : db.stories[r.key];
             if (item) item.error = Object.values(r.errors).flat().join(' ');
         }
         applyState(result.state);
 
         // 2. Photos of a day after the day itself is on the server, so they are linked to it.
-        for (const rec of waitingPhotos().filter((p) => p.for === 'day' && db.days[p.date] && !db.days[p.date].dirty)) {
+        for (const rec of photosAllowed() ? waitingPhotos().filter((p) => p.for === 'day' && db.days[p.date] && !db.days[p.date].dirty) : []) {
             const done = await uploadPhoto(rec);
             if (done) (db.days[rec.date].photos ??= []).push({ path: done.path, url: done.url });
         }
@@ -326,6 +345,8 @@ function render() {
         bindLogin();
         return;
     }
+    // An open form is not redrawn (a sync finishing would wipe what I am typing); only the sync state changes.
+    if (sheet && $('.sheet') && !db.editing) { renderSync(); return; }
     if (db.editing) {
         // Redrawing the editor while typing would close the keyboard: only when it is not open yet.
         if (!$('.editor')) redrawEditor();
@@ -342,10 +363,10 @@ function render() {
         <div class="sync-line" data-sync-line></div>
         <main>
             ${db.update ? `<div class="update">${icon('download')}<p><strong>Versie ${esc(db.update.version)}</strong> staat klaar.${db.update.notes ? ` ${esc(db.update.notes)}` : ''}</p><a class="btn small" href="${esc(db.update.url)}">Bijwerken</a></div>` : ''}
-            ${tab === 'today' ? todayView() : tab === 'days' ? daysView() : storiesView()}
+            ${tab === 'today' ? todayView() : tab === 'days' ? daysView() : tab === 'budget' ? budgetView() : storiesView()}
         </main>
         <nav class="tabs">
-            ${[['today', 'sun', 'Vandaag'], ['days', 'calendar', 'Dagen'], ['stories', 'book', 'Verhalen']].map(([id, ico, text]) => `<button data-tab="${id}" ${tab === id ? 'aria-current="page"' : ''}>${icon(ico)}${text}</button>`).join('')}
+            ${[['today', 'sun', 'Vandaag'], ['days', 'calendar', 'Dagen'], ['stories', 'book', 'Verhalen'], ['budget', 'wallet', 'Budget']].map(([id, ico, text]) => `<button data-tab="${id}" ${tab === id ? 'aria-current="page"' : ''}>${icon(ico)}${text}</button>`).join('')}
         </nav>
         ${sheet ? `<div class="backdrop" data-close></div>${sheetView()}` : ''}`;
     renderSync();
@@ -363,6 +384,7 @@ function header() {
     const c = country(today?.country_id ?? defaultCountry());
     const where = `${esc(longDate(localDate()))}${c ? ` · ${esc(c.flag)} ${esc(c.name)}` : ''}`;
     if (tab === 'days') return ['mijn reis', 'Reisdagen', `${sortedDays().length} dagen op de teller`];
+    if (tab === 'budget') return ['alleen voor mij', 'Budget', 'Niet zichtbaar op de website'];
     if (tab === 'stories') return ['het dagboek', 'Verhalen', 'Schrijven kan altijd, versturen gaat vanzelf'];
     if (!today) return [openDays().length ? 'nog open' : greeting(), 'Vandaag', where];
     const n = `dag ${dayNumber(today.date)}`;
@@ -374,7 +396,7 @@ function header() {
 function renderSync() {
     const el = $('[data-sync]');
     if (!el) return;
-    const waiting = pending().length + waitingPhotos().length;
+    const waiting = waitingCount();
     const errors = pending().filter((x) => x.error).length + [...photos.values()].filter((p) => p.error).length;
     el.className = `sync${syncing ? ' busy' : errors ? ' error' : waiting ? ' pending' : ''}`;
     el.innerHTML = syncing ? `${icon('sync')} Bezig`
@@ -462,12 +484,14 @@ function daysView() {
             ${stamp(d)}
         </li>`;
     }).join('')}</ul></div>
-        <button class="btn ghost" data-open="day-new">${icon('plus')} Een dag toevoegen die ik vergat</button>`;
+        <button class="btn ghost" data-open="day-new">${icon('plus')} Een dag toevoegen die ik vergat</button>
+        ${settingsCard()}`;
 }
 
 function storiesView() {
     const stories = Object.values(db.stories).sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''));
-    return `<button class="btn big go" data-story="new">${icon('pencil')} Nieuw verhaal</button>
+    const tr = db.translations.length ? `<button class="update" data-open="translations">${icon('translate')}<p><strong>${db.translations.length} vertaling${db.translations.length === 1 ? '' : 'en'}</strong> wacht${db.translations.length === 1 ? '' : 'en'} op je controle</p>${icon('back', 'flip')}</button>` : '';
+    return `${tr}<button class="btn big go" data-story="new">${icon('pencil')} Nieuw verhaal</button>
         ${stories.length ? `<div class="stories">${stories.map((s) => {
             const cover = coverUrl(s);
             const when = s.type === 'preparation' ? 'Voorbereiding' : s.date && db.days[s.date] ? `Dag ${dayNumber(s.date)} · ${shortDate(s.date)}` : 'Dagboek';
@@ -503,9 +527,10 @@ function sheetView() {
             ${field('Aankomstplaats', `<input name="end_location" value="${esc(day.end_location ?? '')}" maxlength="150" placeholder="bijv. Haarlem">`)}
             <div class="grid2">
                 ${field('Ik slaap', `<select name="overnight">${overnightOptions(day.overnight)}</select>`)}
-                ${field('Afstand (km)', `<input type="number" inputmode="decimal" step="0.1" min="0" max="300" name="distance_km" value="${day.distance_km ?? ''}" placeholder="later">`)}
+                ${field('Afstand (km)', `<input type="number" inputmode="decimal" step="0.1" min="0" max="300" name="distance_km" value="${day.distance_km ?? day.tracked_km ?? ''}" placeholder="later">`, day.tracked_km ? `Volgens GPS: ${day.tracked_km} km` : '')}
             </div>
             ${field('Notitie voor mezelf', `<textarea name="notes" maxlength="5000" style="min-height:70px">${esc(day.notes ?? '')}</textarea>`, 'Niet openbaar.')}
+            <div class="field">Slaapplek en foto's<small>Komen in de galerij, zichtbaar na de vertraging.</small></div>${photoStrip(day.date)}
             <button class="btn big end">${icon('flag')} Dag afsluiten</button></form>`;
     }
     if (s.kind === 'rest') {
@@ -527,13 +552,77 @@ function sheetView() {
                 ${field('Van', `<input name="start_location" value="${esc(d.start_location ?? '')}" maxlength="150">`)}
                 ${field('Naar', `<input name="end_location" value="${esc(d.end_location ?? '')}" maxlength="150">`)}
                 ${field('Land', `<select name="country_id">${countryOptions(d.country_id ?? defaultCountry())}</select>`)}
-                ${field('Afstand (km)', `<input type="number" inputmode="decimal" step="0.1" min="0" max="300" name="distance_km" value="${d.distance_km ?? ''}">`)}
+                ${field('Afstand (km)', `<input type="number" inputmode="decimal" step="0.1" min="0" max="300" name="distance_km" value="${d.distance_km ?? ''}" placeholder="${d.tracked_km ? `GPS: ${d.tracked_km}` : ''}">`)}
             </div>
             ${field('Ik sliep', `<select name="overnight">${overnightOptions(d.overnight)}</select>`)}
             ${field('Notitie voor mezelf', `<textarea name="notes" maxlength="5000" style="min-height:70px">${esc(d.notes ?? '')}</textarea>`, 'Niet openbaar.')}
-            <button class="btn big">${icon('check')} Opslaan</button></form>`;
+            <button class="btn big">${icon('check')} Opslaan</button>
+            ${day ? `<button type="button" class="btn ghost danger-text" data-delete-day="${d.date}">${icon('trash')} Dag verwijderen</button>` : ''}</form>`;
+    }
+    if (s.kind === 'translations') {
+        return `<div class="sheet">${sheetHead('Vertalingen')}<p class="muted" style="margin:0">Klopt het Engels? Dan gaat het online.</p>
+            ${db.translations.map((t) => `<div class="tr" data-tr-item="${t.id}">
+                <div class="tr-head">${esc(t.item)} · ${esc(t.field)}</div>
+                <div class="tr-nl">${esc(t.source)}</div>
+                ${t.html ? `<div class="tr-en">${esc(t.english)}</div><small class="muted">Opgemaakte tekst: aanpassen kan in het beheer.</small>` : `<textarea data-tr-text="${t.id}">${esc(t.english)}</textarea>`}
+                <div class="tr-actions"><button type="button" class="btn small go" data-tr="approve" data-id="${t.id}">${icon('check')} Goedkeuren</button><button type="button" class="btn small ghost" data-tr="skip" data-id="${t.id}">Overslaan</button></div>
+            </div>`).join('') || '<p class="muted">Niets meer te controleren.</p>'}</div>`;
+    }
+    if (s.kind === 'expense') {
+        return `<form class="sheet" data-form="expense">${sheetHead('Uitgave')}
+            ${field('Bedrag (€)', '<input name="amount" inputmode="decimal" required autocomplete="off" placeholder="bijv. 12,50">', 'Geld terug? Zet er een min voor.')}
+            ${field('Waaraan', '<input name="note" maxlength="200" placeholder="bijv. boodschappen, camping">')}
+            ${field('Dag', `<input type="date" name="date" value="${localDate()}" required>`)}
+            <button class="btn big">${icon('check')} Toevoegen</button></form>`;
     }
     return '';
+}
+
+const settingsCard = () => `<div class="card"><h2>Instellingen</h2>
+    <label class="publish">${icon('image')}<span class="grow">Foto's alleen via wifi<small>Scheelt mobiele data; tekst en dagen gaan altijd mee.</small></span><input type="checkbox" class="switch" data-wifi ${db.wifiOnly ? 'checked' : ''}></label>
+    <p class="muted" style="font-size:.85rem">App-versie ${esc(db.appVersion ?? '?')}</p></div>`;
+
+// ---------- Budget (private) ----------
+function budgetNumbers() {
+    const b = db.budget;
+    const deleted = new Set(db.deletedExpenses);
+    const local = Object.values(db.expenses);
+    const server = (b?.expenses ?? []).filter((e) => !deleted.has(e.uuid) && !db.expenses[e.uuid]);
+    const change = local.filter((e) => e.dirty).reduce((sum, e) => sum + e.amount, 0) - (b?.expenses ?? []).filter((e) => deleted.has(e.uuid)).reduce((sum, e) => sum + e.amount, 0);
+    const spent = (b?.spent ?? 0) + change;
+    const days = b?.days || 1;
+    const daily = db.budgetDaily?.value;
+    return { b, daily, days, spent, change, list: [...local, ...server].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 80), allowance: daily ? daily * days : null };
+}
+
+function budgetChart({ b, daily, change }) {
+    const series = (b?.series ?? []).map(([date, total], i, all) => [date, total + (i === all.length - 1 ? change : 0)]);
+    if (series.length < 2 || !daily) return '';
+    const w = 320, h = 150, max = Math.max(daily * series.length, ...series.map(([, v]) => v)) || 1;
+    const x = (i) => (i / (series.length - 1)) * w;
+    const y = (v) => h - (Math.max(0, v) / max) * (h - 8);
+    const line = (values) => values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    return `<svg class="chart" viewBox="0 -4 ${w} ${h + 8}" preserveAspectRatio="none" aria-hidden="true">
+        <polyline class="allow" points="${line(series.map((_, i) => daily * (i + 1)))}"/>
+        <polyline class="spent" points="${line(series.map(([, v]) => v))}"/></svg>
+        <div class="legend"><span class="allow">budget</span><span class="spent">uitgegeven</span></div>`;
+}
+
+function budgetView() {
+    const n = budgetNumbers();
+    const diff = n.allowance === null ? null : n.allowance - n.spent;
+    return `<div class="card budget">
+        ${diff === null ? `<h2>Nog geen dagbudget</h2><p class="muted">Stel een bedrag per dag in; dan zie je hoe je ervoor staat.</p>`
+            : `<span class="kicker">${diff >= 0 ? 'onder budget' : 'boven budget'}</span><div class="amount ${diff >= 0 ? 'ok' : 'over'}">${eur(Math.abs(diff))}</div>
+            <p class="muted">${eur(n.spent)} uitgegeven van ${eur(n.allowance)} · ${n.days} dag${n.days === 1 ? '' : 'en'} × ${eur(n.daily)}</p>`}
+        ${budgetChart(n)}
+        <div class="actions">
+            <button class="btn big go" data-open="expense">${icon('plus')} Uitgave toevoegen</button>
+            <button class="btn ghost" data-budget-daily>${icon('wallet')} Dagbudget: ${n.daily ? eur(n.daily) : 'instellen'}</button>
+        </div></div>
+        ${n.list.length ? `<div class="card"><ul class="list">${n.list.map((e) => `<li class="row" data-exp-del="${e.uuid}">
+            <div class="main"><div class="title">${esc(e.note || 'Uitgave')}</div><div class="meta">${esc(shortDate(e.date))}</div></div>
+            <strong>${eur(e.amount)}</strong>${stamp(e)}</li>`).join('')}</ul></div>` : ''}`;
 }
 
 // ---------- Story editor ----------
@@ -563,6 +652,8 @@ function editorView() {
         <div class="bar">
             <button class="icon-btn" data-ed="back" aria-label="Terug">${icon('back')}</button>
             <span class="grow">${isNew ? 'Nieuw verhaal' : 'Verhaal'}</span>
+            ${s.local ? `<button class="icon-btn" data-ed="discard" aria-label="Weggooien">${icon('trash')}</button>` : ''}
+            ${!isNew && s.insta_url ? `<a class="icon-btn" href="${esc(s.insta_url)}" target="_blank" aria-label="Insta-story maken">${icon('share')}</a>` : ''}
             <button class="btn small go" data-ed="save">${icon('check')} Bewaren</button>
         </div>
         ${errorBox(original)}
@@ -597,7 +688,7 @@ function blockView(b, i) {
         <button class="icon-btn danger" data-remove="${i}" aria-label="Weghalen">${icon('trash')}</button></div>`;
     if (b.type === 'text') return `<div class="block">${tools}<textarea data-b="${i}" data-k="text" placeholder="Vertel… (een witregel begint een nieuwe alinea)">${esc(b.text)}</textarea></div>`;
     if (b.type === 'heading') return `<div class="block">${tools}<input class="heading" data-b="${i}" data-k="text" value="${esc(b.text)}" placeholder="Kopje" maxlength="150"></div>`;
-    if (b.type === 'photo') return `<div class="block photo">${tools}<img src="${esc(b.url ?? photoUrl(b.photo) ?? '')}" alt=""><input data-b="${i}" data-k="caption" value="${esc(b.caption ?? '')}" placeholder="onderschrift…" maxlength="300"></div>`;
+    if (b.type === 'photo') return `<div class="block photo">${tools}<img src="${esc(b.url ?? photoUrl(b.photo) ?? '')}" alt=""><input data-b="${i}" data-k="caption" value="${esc(b.caption ?? '')}" placeholder="onderschrift…" maxlength="300"><label class="sens"><input type="checkbox" data-b="${i}" data-k="sensitive" ${b.sensitive ? 'checked' : ''}> Gevoelig (wazig tot je erop tikt)</label></div>`;
     return `<div class="block raw">${tools}<div class="preview">${esc(stripTags(b.html).slice(0, 300)) || '…'}</div><small class="muted">Blijft zoals het is; aanpassen in het beheer.</small></div>`;
 }
 
@@ -659,7 +750,7 @@ const value = (form, name) => { const v = form.get(name); return v === null || v
 const iso = (local) => (local ? new Date(local).toISOString() : null);
 
 document.addEventListener('click', async (event) => {
-    const t = event.target.closest('[data-tab],[data-open],[data-close],[data-sync],[data-story],[data-day-photo],[data-ed],[data-add],[data-move],[data-remove]');
+    const t = event.target.closest('[data-tab],[data-open],[data-close],[data-sync],[data-story],[data-day-photo],[data-ed],[data-add],[data-move],[data-remove],[data-delete-day],[data-tr],[data-exp-del],[data-budget-daily]');
     if (!t || t.disabled) return;
     const d = t.dataset;
     if (d.tab) { tab = d.tab; sheet = null; render(); window.scrollTo(0, 0); }
@@ -674,8 +765,50 @@ document.addEventListener('click', async (event) => {
     if (d.dayPhoto) {
         const blobs = await pickPhotos();
         if (!blobs.length) return;
-        await addPhotos(blobs, { for: 'day', date: d.dayPhoto });
+        const caption = (prompt(blobs.length === 1 ? 'Onderschrift (mag leeg blijven)' : 'Onderschrift voor deze foto\'s (mag leeg blijven)') ?? '').trim();
+        await addPhotos(blobs, { for: 'day', date: d.dayPhoto, caption });
         toast(blobs.length === 1 ? 'Foto bewaard' : `${blobs.length} foto's bewaard`);
+        const strip = t.closest('.photos');
+        if (sheet && strip) strip.outerHTML = photoStrip(d.dayPhoto); else render();
+        sync();
+    }
+    if (d.deleteDay) {
+        if (!confirm(`Dag ${dayNumber(d.deleteDay)} verwijderen, ook op de website?`)) return;
+        delete db.days[d.deleteDay];
+        db.deletedDays = [...new Set([...db.deletedDays, d.deleteDay])];
+        for (const p of [...photos.values()]) if (p.for === 'day' && p.date === d.deleteDay && !p.uploaded) await dropPhoto(p.uuid);
+        sheet = null;
+        save();
+        render();
+        sync();
+        toast('Dag verwijderd');
+    }
+    if (d.tr) {
+        const id = Number(d.id);
+        db.translationActions.push({ id, action: d.tr, english: $(`[data-tr-text="${id}"]`)?.value ?? null });
+        db.translations = db.translations.filter((x) => x.id !== id);
+        t.closest('.tr')?.remove();
+        save();
+        renderSync();
+        sync();
+        toast(d.tr === 'approve' ? 'Goedgekeurd' : 'Overgeslagen');
+    }
+    if (d.expDel) {
+        const e = db.expenses[d.expDel] ?? db.budget?.expenses?.find((x) => x.uuid === d.expDel);
+        if (!e || !confirm(`${e.note || 'Uitgave'} (${eur(e.amount)}) verwijderen?`)) return;
+        if (db.budget?.expenses?.some((x) => x.uuid === d.expDel)) db.deletedExpenses.push(d.expDel);
+        delete db.expenses[d.expDel];
+        save();
+        render();
+        sync();
+    }
+    if ('budgetDaily' in d) {
+        const answer = prompt('Dagbudget in euro', db.budgetDaily?.value ?? '');
+        if (answer === null) return;
+        const value = answer.trim() === '' ? null : Number(answer.replace(',', '.'));
+        if (value !== null && !(value >= 0)) { alert('Vul een bedrag in, bijv. 40'); return; }
+        db.budgetDaily = { value, dirty: true };
+        save();
         render();
         sync();
     }
@@ -688,6 +821,13 @@ document.addEventListener('click', async (event) => {
         closeEditor();
     }
     if (d.ed === 'save') saveEditor();
+    if (d.ed === 'discard') {
+        if (!confirm('Dit verhaal weggooien? Het is nog niet verstuurd.')) return;
+        for (const id of storyPhotoIds(s)) await dropPhoto(id);
+        delete db.stories[s.uuid];
+        closeEditor();
+        toast('Weggegooid');
+    }
     if (d.ed === 'cover') {
         const [blob] = await pickPhotos({ multiple: false });
         if (!blob) return;
@@ -741,7 +881,7 @@ function editorInput(event) {
     if (!s) return;
     if (t.dataset.b !== undefined) {
         const b = s.blocks[Number(t.dataset.b)];
-        b[t.dataset.k] = t.value;
+        b[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
         if (b.type === 'text') delete b.html; // changed text is sent as text; untouched text keeps its formatting
     } else if (t.dataset.f) {
         s[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.dataset.f === 'date' ? t.value || null : t.value;
@@ -751,6 +891,7 @@ function editorInput(event) {
 }
 document.addEventListener('input', editorInput);
 document.addEventListener('change', editorInput);
+document.addEventListener('change', (event) => { if (event.target.matches('[data-wifi]')) { db.wifiOnly = event.target.checked; save(); sync(); } });
 
 document.addEventListener('submit', (event) => {
     const kind = event.target.dataset.form;
@@ -780,6 +921,17 @@ document.addEventListener('submit', (event) => {
         putDay({ date, type: 'rest', country_id: Number(value(f, 'country_id')) || null, overnight: value(f, 'overnight'), distance_km: db.days[date]?.distance_km ?? 0 });
         toast('Rustdag opgeslagen');
     }
+    if (kind === 'expense') {
+        const amount = Number(String(value(f, 'amount') ?? '').replace(',', '.'));
+        if (!Number.isFinite(amount) || amount === 0) { alert('Vul een bedrag in, bijv. 12,50'); return; }
+        const id = uuid();
+        db.expenses[id] = { uuid: id, date: value(f, 'date'), amount: Math.round(amount * 100) / 100, note: value(f, 'note'), dirty: true };
+        sheet = null;
+        save();
+        render();
+        sync();
+        toast(`${eur(amount)} genoteerd`);
+    }
     if (kind === 'edit') {
         const startedAt = iso(value(f, 'started_at'));
         const endedAt = iso(value(f, 'ended_at'));
@@ -793,7 +945,7 @@ document.addEventListener('submit', (event) => {
 // Sync whenever there might be signal: on start, when the network comes back, when the app returns, and every
 // 20 seconds while something is waiting (the WebView does not always report that the network is back).
 window.addEventListener('online', () => sync());
-setInterval(() => { if (pending().some((x) => !x.error) || waitingPhotos().length) sync(); }, 20000);
+setInterval(() => { if (waitingCount() > pending().filter((x) => x.error).length) sync(); }, 20000);
 AppPlugin?.addListener('resume', () => { sync(); checkUpdate(); });
 AppPlugin?.addListener('backButton', () => {
     if (db.editing) { $('[data-ed="back"]')?.click(); } else if (sheet) { sheet = null; render(); } else if (tab !== 'today') { tab = 'today'; render(); } else { AppPlugin.minimizeApp(); }
