@@ -382,7 +382,8 @@ function renderSync() {
         : waiting ? `${icon(syncError ? 'cloudOff' : 'sync')} ${waiting} wacht${waiting === 1 ? '' : 'en'}`
         : `${icon('check')} ${db.lastSync ? time(db.lastSync) : 'Bijgewerkt'}`;
     const line = $('[data-sync-line]');
-    if (line) line.textContent = errors ? 'Tik op een rood gemarkeerd item om het te herstellen.' : waiting && syncError ? 'Geen signaal: alles staat veilig op je telefoon.' : '';
+    if (line) line.innerHTML = errors ? `<div class="err">${icon('alert')}<span>Iets is geweigerd<small>Tik op het rood gemarkeerde item om het te herstellen.</small></span></div>`
+        : waiting && syncError ? `<div>${icon('cloudOff')}<span>Geen signaal<small>${waiting} wijziging${waiting === 1 ? '' : 'en'} veilig op je telefoon; gaat vanzelf mee bij bereik.</small></span></div>` : '';
 }
 
 function stamp(item) {
