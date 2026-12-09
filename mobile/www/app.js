@@ -228,6 +228,7 @@ function applyState(state) {
     const known = new Set(state.day_dates ?? state.days.map((d) => d.date));
     for (const date of Object.keys(db.days)) if (!known.has(date) && !db.days[date].dirty) delete db.days[date];
     db.budget = state.budget ?? null;
+    db.visitors = state.visitors ?? null;
     if (!db.budgetDaily?.dirty) db.budgetDaily = { value: state.budget?.daily ?? null };
     db.translations = (state.translations ?? []).filter((t) => !db.translationActions.some((a) => a.id === t.id));
     for (const id of Object.keys(db.expenses)) if (!db.expenses[id].dirty) delete db.expenses[id];
@@ -469,6 +470,8 @@ function todayView() {
         <div class="state"><span class="badge-ico">${icon('pencil')}</span><div><h2>Iets opschrijven?</h2><p class="muted" style="margin:2px 0 0">Tekst en foto's, ook zonder signaal.</p></div></div>
         ${drafts.length ? `<ul class="list" style="margin-top:8px">${drafts.map(storyRow).join('')}</ul>` : ''}
         <div class="actions"><button class="btn light" data-story="new">${icon('plus')} Nieuw verhaal</button></div></div>`);
+    // Minimal visitor numbers (own counter, all visitors; details are in Google Analytics).
+    if (db.visitors) parts.push(`<p class="visitors">${icon('eye')}<span>Bezoekers vandaag <strong>${db.visitors.today}</strong> · 7 dagen <strong>${db.visitors.week}</strong></span></p>`);
     return parts.join('');
 }
 

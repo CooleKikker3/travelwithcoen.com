@@ -22,6 +22,7 @@ use App\Support\MediaStorage;
 use App\Support\Polyline;
 use App\Support\RouteGeometry;
 use App\Support\Settings;
+use App\Support\SiteVisits;
 use App\Support\StoryBlocks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -337,6 +338,8 @@ class AppController extends Controller
                 'english' => $t->isHtml() ? Str::limit(trim(strip_tags(str_replace('</p>', "</p>\n", (string) $t->suggestion))), 1500) : $t->suggestion,
             ])->values(),
             'budget' => $this->budget(),
+            // Own visitor counter (Statistieken page), just the totals.
+            'visitors' => ['today' => SiteVisits::totals(today()->toDateString())['visits'], 'week' => SiteVisits::totals(today()->subDays(6)->toDateString())['visits']],
             'day_types' => collect(DayType::cases())->map(fn (DayType $t) => ['value' => $t->value, 'label' => $t->getLabel()])->values(),
         ];
     }

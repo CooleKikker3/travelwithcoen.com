@@ -13,6 +13,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StoryLinkController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Middleware\AppTokenAuth;
+use App\Http\Middleware\CountVisit;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -55,8 +56,8 @@ $publicRoutes = fn (string $locale) => function () use ($locale) {
 
 foreach (array_keys(config('travel.locales')) as $locale) {
     $locale === config('app.fallback_locale')
-        ? Route::middleware(["locale:{$locale}", 'coming-soon'])->group($publicRoutes($locale))
-        : Route::prefix($locale)->name("{$locale}.")->middleware(["locale:{$locale}", 'coming-soon'])->group($publicRoutes($locale));
+        ? Route::middleware(["locale:{$locale}", 'coming-soon', CountVisit::class])->group($publicRoutes($locale))
+        : Route::prefix($locale)->name("{$locale}.")->middleware(["locale:{$locale}", 'coming-soon', CountVisit::class])->group($publicRoutes($locale));
 }
 
 // Link in an Instagram story's link sticker: counts the click and redirects to the article (InstaStory).

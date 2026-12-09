@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Widgets\JourneyOverview;
+use App\Filament\Widgets\SiteVisitors;
+use App\Filament\Widgets\StoryClicks;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -22,6 +24,6 @@ class Statistics extends Page
 
     protected function getHeaderWidgets(): array
     {
-        return [JourneyOverview::class, \App\Filament\Widgets\StoryClicks::class];
+        return [SiteVisitors::class, JourneyOverview::class, StoryClicks::class];
     }
 }

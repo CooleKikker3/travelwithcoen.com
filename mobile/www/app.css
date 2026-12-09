@@ -221,3 +221,5 @@ button.update { width: 100%; border: 0; text-align: left; font: inherit; }
 .block.photo.size-quarter img { width: 35%; }
 .block.photo.align-right img { margin-left: auto; }
 .block.photo.align-center img { margin-inline: auto; }
+.visitors { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: var(--muted); font-size: .9rem; }
+.visitors strong { color: var(--forest-700); }
