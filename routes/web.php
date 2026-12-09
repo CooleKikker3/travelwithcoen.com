@@ -55,7 +55,7 @@ Route::get('s/{article}/{locale}', \App\Http\Controllers\StoryLinkController::cl
 Route::get('sitemap.xml', SitemapController::class)->middleware(['locale:en', 'coming-soon'])->name('sitemap');
 // robots.txt as a route, so it can point search engines to the sitemap with the full (environment) URL.
 Route::get('robots.txt', fn () => response(
-    "User-agent: *\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain'],
+    "User-agent: *\nDisallow: /admin\nAllow: /api/public/route-plan\nDisallow: /api/\n\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain'],
 ));
 
 // Tracking API. Privacy is enforced here on the server, never in the browser.

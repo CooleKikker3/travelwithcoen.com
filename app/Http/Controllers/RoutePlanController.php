@@ -61,7 +61,8 @@ class RoutePlanController extends Controller
 
         return response()->json([
             'about' => 'Planned walking route from the Netherlands to Hanoi, in walking order. Points are [lat, lng, elevation_m|null]. '
-                .'Not final: the rest of the route still has to be planned. Points near the start (home) are left out for privacy.',
+                .'Not final: the rest of the route still has to be planned. Points near the start (home) are left out for privacy. '
+                .'Too many points? Add ?simplify=200 (metres, 0-5000) for a lighter version that keeps the shape of the route.',
             'generated_at' => now()->toIso8601String(),
             'start' => ['name' => config('travel.start.name'), 'country' => config('travel.start.country')],
             'destination' => $destination,
