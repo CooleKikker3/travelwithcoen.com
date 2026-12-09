@@ -36,12 +36,11 @@ class SetLocale
     }
 
     /**
-     * Location from Cloudflare (CF-IPCountry, once the site runs behind it), otherwise the browser language.
-     * No IP lookups with third parties.
+     * The browser language only, not the location: an English-speaking visitor in the Netherlands keeps the English
+     * site, and the English home stays reachable for crawlers and tools (Google advises against location redirects).
      */
     private function prefersDutch(Request $request): bool
     {
-        return $request->header('CF-IPCountry') === 'NL'
-            || $request->getPreferredLanguage(array_keys(config('travel.locales'))) === 'nl';
+        return $request->getPreferredLanguage(array_keys(config('travel.locales'))) === 'nl';
     }
 }

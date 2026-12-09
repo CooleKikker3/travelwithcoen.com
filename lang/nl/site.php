@@ -7,6 +7,32 @@ return [
     'title_format' => ':site | :page',
     'departure' => 'eind juni 2027',
     'description' => 'Coen loopt van Nederland naar Hanoi, Vietnam: zoveel mogelijk te voet, over land, met een lichte rugzak en een tent.',
+
+    // Beschrijving voor zoekmachines per pagina (ongeveer 120-155 tekens).
+    'meta' => [
+        'home' => 'Coen loopt vanaf :departure van Lisse naar Hanoi: zoveel mogelijk te voet en over land. Volg de route, de verhalen en de foto\'s van onderweg.',
+        'journey' => 'De route van Nederland naar Hanoi, land voor land: de kaart, het plan, de kilometers die al gelopen zijn en het logboek van elke dag onderweg.',
+        'stories' => 'Alle verhalen over de voettocht naar Hanoi: de voorbereiding, de training en straks de dagboekverhalen van onderweg, land voor land.',
+        'equipment' => 'Wat Coen meeneemt op zijn voettocht naar Hanoi, van tent tot rugzak: waarom hij het koos en hoe het onderweg bevalt.',
+        'gallery' => 'Foto\'s en video\'s van de voettocht van Nederland naar Hanoi: van de voorbereiding tot de mooiste plekken en momenten onderweg.',
+        'about' => 'Wie is Coen en waarom loopt hij van Lisse naar Hanoi? Over het idee achter de voettocht, de planning en hoe je de reis kunt volgen.',
+        'live' => 'Waar is Coen nu? De laatste bekende locatie op de voettocht naar Hanoi, op de kaart. Voor bezoekers met :days dagen vertraging.',
+        'country' => ':country op de voettocht van Lisse naar Hanoi: :status. De route, de kaart en de verhalen uit dit land.',
+        'privacy' => 'Hoe Travel with Coen met je gegevens omgaat: welke cookies de website gebruikt, wat er met je toestemming gemeten wordt en wat je rechten zijn.',
+    ],
+
+    // RSS-feed met de nieuwste verhalen.
+    'feed' => [
+        'title' => 'Travel with Coen: verhalen',
+    ],
+
+    // Privacyverklaring. CONCEPT, door Claude opgesteld op basis van wat de website technisch doet: laat Coen dit nalezen.
+    'privacy' => [
+        'title' => 'Privacy',
+        'lead' => 'Wat deze website wel en niet over je bijhoudt.',
+        'updated' => 'Laatst bijgewerkt: :date',
+        'body' => "## Wie ben ik\nDeze website is van Coen, die te voet van Nederland naar Hanoi loopt. Ik ben verantwoordelijk voor de gegevens die via deze website binnenkomen. Vragen over privacy kun je me sturen via een van de sociale media onderaan deze pagina.\n\n## Wat de website altijd gebruikt\nVoor de werking van de site zijn een paar functionele cookies nodig: een sessiecookie en een beveiligingscookie (tegen misbruik van formulieren), en de cookie `locale` als je zelf een taal kiest. Daarvoor is geen toestemming nodig. Om bij te houden hoe vaak een verhaal gelezen wordt, telt de site één keer per bezoek; daarbij wordt niets over jou opgeslagen behalve die telling.\n\n## Google Analytics, alleen met jouw toestemming\nAls je op \":accept\" klikt in de cookiemelding, gebruik ik Google Analytics om te zien hoeveel mensen de site bezoeken en welke verhalen ze lezen. Google zet daarvoor cookies (`_ga`). Klik je op \":decline\", dan wordt Google Analytics niet geladen. Je kunt je keuze altijd wijzigen via \"Cookies\" onderaan de pagina.\n\n## Diensten van anderen\n- De website draait achter Cloudflare, die het verkeer doorgeeft en beveiligt; foto's en video's staan bij Cloudflare R2.\n- Lettertypes komen van Bunny Fonts.\n- De kaarten laden kaartbeelden van NASA, en bij inzoomen van Esri en OpenFreeMap.\n- YouTube-video's worden pas geladen als je op afspelen klikt, via youtube-nocookie.com.\n\nDeze diensten zien je IP-adres als je browser iets bij ze ophaalt.\n\n## Mijn locatie, niet de jouwe\nDe kaarten laten zien waar ík ben, met een vertraging. De website vraagt nooit naar jouw locatie.\n\n## Jouw rechten\nJe mag vragen welke gegevens ik van je heb, en vragen die te verbeteren of te verwijderen. Ben je het niet eens met hoe ik met je gegevens omga, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.",
+    ],
     'skip' => 'Naar de inhoud',
     'menu' => 'Menu',
     'language' => 'Taal',
@@ -21,9 +47,10 @@ return [
         'media' => 'Galerij',
     ],
 
-
     'home' => [
         'hand_note' => 'ja, lopend!',
+        // Beschrijving van de hoofdfoto voor schermlezers en zoekmachines; leeg = decoratief.
+        'image_alt' => '',
         'eyebrow' => 'Nederland → Hanoi, te voet',
         'title' => 'Te voet van Nederland naar Hanoi',
         'lead' => 'Vanaf :departure loop ik vanuit Nederland oostwaarts naar Hanoi, Vietnam: zoveel mogelijk te voet en over land, met een tent op mijn rug.',
@@ -88,14 +115,13 @@ return [
         'day' => ':day van de reis',
     ],
 
-
     'preparation' => [
         'title' => 'Road to Hanoi',
         'lead' => 'Alles wat vóór vertrek gebeurt: planning, training, uitrusting, visa en de eerste nachten buiten.',
     ],
 
     'about' => [
-        'hand' => "hoi, ik ben Coen!",
+        'hand' => 'hoi, ik ben Coen!',
         'title' => 'Over het project',
         'lead' => 'Waarom van Nederland naar Hanoi lopen?',
         'body' => "Ik ben Coen, uit Lisse. Vanaf :departure loop ik van mijn voordeur naar Hanoi, Vietnam: zoveel mogelijk te voet en over land, en ik gebruik alleen vervoer als een grens, visum, veiligheid of geografie dat echt nodig maakt.\n\nHet gaat me niet om toeristische hoogtepunten. Ik zoek platteland, natuur, rustige wegen, onverharde paden en kleine dorpen. Ik kampeer veel, kook zelf en houd de reis zo goedkoop als kan zonder hem onveilig te maken.\n\nIk heb de Nijmeegse Vierdaagse gelopen en een Kennedymars van 80 km uitgelopen — en daarna van mijn knieën geleerd dat één keer ver lopen iets anders is dan dag na dag ver lopen. Daar is de voorbereiding voor.\n\nDeze website is de thuisbasis van het project: eerst de voorbereiding, dan de reis zelf, en daarna het complete archief van de tocht.",
@@ -127,6 +153,7 @@ return [
     ],
     'live' => [
         'title' => 'Live locatie',
+        'heading' => 'Waar is Coen nu?',
         'lead_public' => 'Voor de veiligheid loopt de publieke locatie :days dagen achter. Familie kan live meekijken.',
         'lead_private' => 'Je bent ingelogd en ziet de laatst ontvangen locatie.',
         'last_location' => 'Laatste locatie',
@@ -230,7 +257,6 @@ return [
         'hygiene' => 'Hygiëne',
         'other' => 'Overig',
     ],
-
 
     'day_name' => 'Dag :number',
 

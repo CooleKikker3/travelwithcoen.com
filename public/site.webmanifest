@@ -1,0 +1,13 @@
+{
+    "name": "Travel with Coen",
+    "short_name": "Travel with Coen",
+    "description": "A walk from the Netherlands to Hanoi.",
+    "start_url": "/",
+    "display": "browser",
+    "background_color": "#142a1c",
+    "theme_color": "#142a1c",
+    "icons": [
+        { "src": "/brand/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+        { "src": "/brand/icon-512.png", "type": "image/png", "sizes": "512x512" }
+    ]
+}

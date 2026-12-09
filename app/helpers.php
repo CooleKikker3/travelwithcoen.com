@@ -38,3 +38,22 @@ if (! function_exists('page_title')) {
         ], $locale);
     }
 }
+
+if (! function_exists('meta_text')) {
+    /**
+     * Plain text for a meta description: tags stripped, white space collapsed, cut on a whole word at about 155 characters.
+     */
+    function meta_text(?string $text, int $max = 155): ?string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $text), ENT_QUOTES | ENT_HTML5)));
+        if ($text === '') {
+            return null;
+        }
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+        $cut = mb_substr($text, 0, $max - 1);
+
+        return rtrim(mb_substr($cut, 0, mb_strrpos($cut, ' ') ?: $max - 1), ' ,;:.-–').'…';
+    }
+}

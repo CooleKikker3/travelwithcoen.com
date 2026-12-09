@@ -104,8 +104,8 @@ class GalleryAndPlanningTest extends TestCase
         $this->get('/diary?tag=camping')->assertRedirect(url('/stories?type=diary&tag=camping'));
         $this->get('/nl/voorbereiding')->assertRedirect(url('/nl/verhalen?type=preparation'));
 
-        // Menu: Stories in, Live out (the page itself still works, e.g. for family).
-        $this->get('/')->assertSee(url('/stories'))->assertDontSee('href="'.url('/live').'"', false);
+        // Menu: Stories and Live in (visitors see Live with the delay).
+        $this->get('/')->assertSee(url('/stories'))->assertSee('href="'.url('/live').'"', false);
         $this->get('/live')->assertOk();
     }
 

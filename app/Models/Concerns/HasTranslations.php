@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Services\AutoTranslation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
@@ -18,7 +19,7 @@ trait HasTranslations
 {
     public function initializeHasTranslations(): void
     {
-        $this->mergeCasts(array_fill_keys($this->translatable, 'array'));
+        $this->mergeCasts(array_fill_keys($this->translatable, 'array') + ($this->keepsOldSlugs() ? ['old_slugs' => 'array'] : []));
     }
 
     public static function bootHasTranslations(): void
@@ -27,12 +28,12 @@ trait HasTranslations
         // No return value: a listener returning false would stop the model's other saved/deleted listeners.
         static::saved(function ($model): void {
             if ($model->autoTranslateFields()) {
-                app(\App\Services\AutoTranslation::class)->queueModel($model);
+                app(AutoTranslation::class)->queueModel($model);
             }
         });
         static::deleted(function ($model): void {
             if ($model->autoTranslateFields()) {
-                app(\App\Services\AutoTranslation::class)->forget($model);
+                app(AutoTranslation::class)->forget($model);
             }
         });
     }
@@ -88,9 +89,28 @@ trait HasTranslations
         return filled($this->translate($this->slugSource, $locale, fallback: false));
     }
 
+    /** Also finds a model by a slug it had before (old_slugs), so old links can redirect (301) to the current one. */
     public function scopeWhereSlug(Builder $query, string $slug, string $locale): Builder
     {
-        return $query->where("slug->{$locale}", $slug);
+        if (! $this->keepsOldSlugs()) {
+            return $query->where("slug->{$locale}", $slug);
+        }
+
+        // Slugs only contain a-z, 0-9 and "-": safe inside LIKE. Works on SQLite and MySQL alike.
+        return $query->where(fn (Builder $query) => $query->where("slug->{$locale}", $slug)
+            ->orWhere("old_slugs->{$locale}", 'like', '%"'.$slug.'"%'));
+    }
+
+    /** Models with their own page in every language (translatable slug) remember their previous slugs. */
+    protected function keepsOldSlugs(): bool
+    {
+        return in_array('slug', $this->translatable, true);
+    }
+
+    /** Fill missing slugs and give translated languages their own slug (also used by the old_slugs migration). */
+    public function refreshSlugs(): void
+    {
+        $this->fillMissingSlugs();
     }
 
     protected function fillMissingSlugs(): void
@@ -101,9 +121,23 @@ trait HasTranslations
         }
 
         $slugs = $this->slug ?? [];
+        $original = $this->originalLocale();
 
         foreach (array_keys(config('travel.locales')) as $locale) {
             $source = $this->translate($this->slugSource, $locale);
+
+            // A language that got its own text, but still has the slug made from the original language (e.g. an English
+            // story on /preparation/de-website-is-live): give it its own slug and keep the old one for a 301 redirect.
+            $own = $this->translate($this->slugSource, $locale, fallback: false);
+            if ($this->keepsOldSlugs() && $locale !== $original && filled($own) && filled($slugs[$locale] ?? null)
+                && $slugs[$locale] === ($slugs[$original] ?? null) && Str::slug($own) !== '' && ! str_starts_with($slugs[$locale], Str::slug($own))) {
+                $old = $this->old_slugs ?? [];
+                $old[$locale] = array_values(array_unique([...($old[$locale] ?? []), $slugs[$locale]]));
+                $this->old_slugs = $old;
+                $slugs[$locale] = $this->uniqueSlug(Str::slug($own), $locale);
+
+                continue;
+            }
 
             if (blank($slugs[$locale] ?? null) && filled($source)) {
                 $slugs[$locale] = $this->uniqueSlug(Str::slug($source), $locale);

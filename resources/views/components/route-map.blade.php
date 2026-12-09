@@ -6,7 +6,7 @@
     @if ($border)
         <script type="application/json" data-border>@json($border)</script>
     @endif
-    <div data-map-canvas class="absolute inset-0" role="img" aria-label="{{ __('site.map.label') }}"></div>
+    <div data-map-canvas class="absolute inset-0 bg-[#0b1a2e]" role="img" aria-label="{{ __('site.map.label') }}"></div>
 
     @if (empty($geojson['features']))
         <figcaption class="absolute inset-0 z-[500] flex items-center justify-center p-4 text-center text-sm font-semibold text-moss-600 pointer-events-none">
@@ -37,3 +37,9 @@
         @endif
     @endif
 </figure>
+@once
+    @push('head')
+        {{-- Satellite tiles: open the connection early. --}}
+        <link rel="preconnect" href="https://gibs.earthdata.nasa.gov">
+    @endpush
+@endonce

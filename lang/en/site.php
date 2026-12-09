@@ -7,6 +7,32 @@ return [
     'title_format' => ':site | :page',
     'departure' => 'late June 2027',
     'description' => 'Coen walks from the Netherlands to Hanoi, Vietnam: mostly on foot, over land, with a light backpack and a tent.',
+
+    // Search engine descriptions per page (about 120-155 characters).
+    'meta' => [
+        'home' => 'From :departure Coen walks from Lisse in the Netherlands to Hanoi, Vietnam, on foot and over land. Follow the route, the stories and the photos.',
+        'journey' => 'The route from the Netherlands to Hanoi, country by country: the map, the plan, the kilometres walked so far and a day-by-day log from the road.',
+        'stories' => 'All stories about the walk to Hanoi: the preparation, the training and, once on the road, diary stories from every country along the way.',
+        'equipment' => 'What Coen carries on his walk to Hanoi, from tent to backpack: why he chose it and how it holds up on the road.',
+        'gallery' => 'Photos and videos from the walk from the Netherlands to Hanoi: from the preparation to the best places and moments along the way.',
+        'about' => 'Who is Coen and why walk from Lisse to Hanoi? About the idea behind the journey, the planning and how you can follow along.',
+        'live' => 'Where is Coen now? His last known location on the walk to Hanoi, on the map. For visitors it is shown :days days later.',
+        'country' => ':country on the walk from Lisse to Hanoi: :status. The route, the map and the stories from this country.',
+        'privacy' => 'How Travel with Coen handles your data: which cookies the website uses, what is measured with your permission and what your rights are.',
+    ],
+
+    // RSS feed with the latest stories.
+    'feed' => [
+        'title' => 'Travel with Coen: stories',
+    ],
+
+    // Privacy statement. DRAFT, written by Claude from what the website does technically: to be checked by Coen.
+    'privacy' => [
+        'title' => 'Privacy',
+        'lead' => 'What this website does and does not keep about you.',
+        'updated' => 'Last updated: :date',
+        'body' => "## Who I am\nThis website belongs to Coen, who is walking from the Netherlands to Hanoi. I am responsible for the data that comes in through this website. You can send me questions about privacy through one of the social media links at the bottom of this page.\n\n## What the website always uses\nThe site needs a few functional cookies to work: a session cookie and a security cookie (against misuse of forms), and the `locale` cookie when you choose a language yourself. These do not need your permission. To keep track of how often a story is read, the site counts once per visit; nothing about you is stored apart from that count.\n\n## Google Analytics, only with your permission\nIf you click \":accept\" in the cookie notice, I use Google Analytics to see how many people visit the site and which stories they read. Google sets cookies for this (`_ga`). If you click \":decline\", Google Analytics is not loaded. You can change your choice at any time via \"Cookies\" at the bottom of the page.\n\n## Services of others\n- The website runs behind Cloudflare, which passes on and protects the traffic; photos and videos are stored with Cloudflare R2.\n- Fonts come from Bunny Fonts.\n- The maps load imagery from NASA, and when zoomed in from Esri and OpenFreeMap.\n- YouTube videos only load when you click play, through youtube-nocookie.com.\n\nThese services see your IP address when your browser fetches something from them.\n\n## My location, not yours\nThe maps show where I am, with a delay. The website never asks for your location.\n\n## Your rights\nYou can ask which data I have about you, and ask me to correct or delete it. If you disagree with how I handle your data, you can file a complaint with the Dutch Data Protection Authority (Autoriteit Persoonsgegevens).",
+    ],
     'skip' => 'Skip to content',
     'menu' => 'Menu',
     'language' => 'Language',
@@ -21,9 +47,10 @@ return [
         'media' => 'Gallery',
     ],
 
-
     'home' => [
         'hand_note' => 'yes, on foot!',
+        // Description of the home photo for screen readers and search engines; empty = decorative.
+        'image_alt' => '',
         'eyebrow' => 'The Netherlands → Hanoi, on foot',
         'title' => 'Walking from the Netherlands to Hanoi',
         'lead' => 'From :departure I walk east from the Netherlands to Hanoi, Vietnam: as much as possible on foot and over land, with a tent on my back.',
@@ -88,7 +115,6 @@ return [
         'day' => ':day of the walk',
     ],
 
-
     'preparation' => [
         'title' => 'Road to Hanoi',
         'lead' => 'Everything that happens before departure: planning, training, gear, visas and the first nights outside.',
@@ -127,6 +153,7 @@ return [
     ],
     'live' => [
         'title' => 'Live location',
+        'heading' => 'Where is Coen now?',
         'lead_public' => 'For safety, the public location runs :days days behind. Family can follow along live.',
         'lead_private' => 'You are logged in and see the latest received location.',
         'last_location' => 'Last location',
@@ -230,7 +257,6 @@ return [
         'hygiene' => 'Hygiene',
         'other' => 'Other',
     ],
-
 
     'day_name' => 'Day :number',
 

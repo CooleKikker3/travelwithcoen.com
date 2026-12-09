@@ -14,4 +14,6 @@ return [
     'gallery' => 'gallery',
     'login' => 'login',
     'logout' => 'logout',
+    'privacy' => 'privacy',
+    'feed' => 'feed',
 ];

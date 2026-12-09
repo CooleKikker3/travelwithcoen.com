@@ -3,10 +3,13 @@
 use App\Enums\ArticleType;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\CountryController;
+use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\RoutePlanController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StoryLinkController;
 use App\Http\Controllers\TrackingController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +41,10 @@ $publicRoutes = fn (string $locale) => function () use ($locale) {
     Route::get($segment('preparation'), [ArticleController::class, 'index'])->defaults('type', ArticleType::Preparation->value)->name('preparation.index');
     Route::get($segment('preparation').'/{slug}', [ArticleController::class, 'show'])->defaults('type', ArticleType::Preparation->value)->name('preparation.show');
 
+    Route::view($segment('privacy'), 'pages.privacy')->name('privacy');
+    // RSS feed of the latest stories, per language.
+    Route::get($segment('feed'), FeedController::class)->name('feed');
+
     Route::get($segment('login'), [LoginController::class, 'show'])->middleware('guest')->name('login');
     Route::post($segment('login'), [LoginController::class, 'store'])->middleware(['guest', 'throttle:5,1']);
     Route::post($segment('logout'), [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
@@ -50,7 +57,7 @@ foreach (array_keys(config('travel.locales')) as $locale) {
 }
 
 // Link in an Instagram story's link sticker: counts the click and redirects to the article (InstaStory).
-Route::get('s/{article}/{locale}', \App\Http\Controllers\StoryLinkController::class)->whereNumber('article')->whereIn('locale', ['en', 'nl'])->name('story.link');
+Route::get('s/{article}/{locale}', StoryLinkController::class)->whereNumber('article')->whereIn('locale', ['en', 'nl'])->name('story.link');
 
 Route::get('sitemap.xml', SitemapController::class)->middleware(['locale:en', 'coming-soon'])->name('sitemap');
 // robots.txt as a route, so it can point search engines to the sitemap with the full (environment) URL.
@@ -61,7 +68,7 @@ Route::get('robots.txt', fn () => response(
 // Tracking API. Privacy is enforced here on the server, never in the browser.
 Route::prefix('api')->name('api.')->group(function () {
     Route::get('public/tracking', [TrackingController::class, 'publicIndex'])->middleware('throttle:60,1')->name('tracking.public');
-    Route::get('public/route-plan', [\App\Http\Controllers\RoutePlanController::class, 'index'])->middleware('throttle:30,1')->name('route-plan.public');
+    Route::get('public/route-plan', [RoutePlanController::class, 'index'])->middleware('throttle:30,1')->name('route-plan.public');
     Route::get('private/tracking', [TrackingController::class, 'privateIndex'])->middleware(['auth', 'can:see-live-tracking', 'throttle:120,1'])->name('tracking.private');
     Route::get('track', [TrackingController::class, 'track'])->middleware('throttle:240,1')->name('track');
     Route::post('tracking', [TrackingController::class, 'ingest'])->middleware('throttle:60,1')->name('tracking.ingest');

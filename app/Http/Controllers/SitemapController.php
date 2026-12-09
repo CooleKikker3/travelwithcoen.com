@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\Country;
+use App\Models\EquipmentItem;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 
@@ -16,21 +17,22 @@ class SitemapController extends Controller
         $latestStory = Article::published()->max('updated_at');
         $pages = [];
 
-        foreach (['home', 'journey', 'stories', 'equipment', 'gallery', 'about'] as $name) {
+        foreach (['home', 'journey', 'live', 'stories', 'equipment', 'gallery', 'about', 'privacy'] as $name) {
             $pages[] = [
                 'urls' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => lroute($name, [], $locale)])->all(),
                 'lastmod' => in_array($name, ['home', 'journey']) && $latestStory ? Carbon::parse($latestStory) : null,
             ];
         }
 
-        foreach (Country::published()->get() as $country) {
+        // Countries without content yet have noindex: leave them out until there is something to read.
+        foreach (Country::published()->get()->reject->hasNoContent() as $country) {
             $pages[] = [
                 'urls' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => $country->url($locale)])->all(),
                 'lastmod' => $country->updated_at,
             ];
         }
 
-        foreach (\App\Models\EquipmentItem::public()->get() as $item) {
+        foreach (EquipmentItem::public()->get() as $item) {
             $pages[] = [
                 'urls' => collect($locales)->filter(fn ($locale) => $item->isTranslated($locale))
                     ->mapWithKeys(fn ($locale) => [$locale => $item->url($locale)])->all(),

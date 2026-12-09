@@ -1,5 +1,6 @@
 //
-import './map';
+// Leaflet (~150 kB) only on pages that have a map.
+if (document.querySelector('[data-route-map]')) import('./map');
 import './wall';
 
 

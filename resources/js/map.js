@@ -227,7 +227,11 @@ function initMap(figure) {
     // Lines and markers only once the map has a view: Leaflet cannot draw them on a map without one.
     // Dark outline under every line, so light route colours stay visible on light fields and cities.
     const isLine = (feature) => feature?.geometry.type.endsWith('LineString');
-    const casingStyle = (feature) => ({ color: '#0e1c13', opacity: 0.55, weight: (styles[feature.properties.type]?.weight ?? 3) + (styles[feature.properties.type]?.casing ?? 3), lineCap: 'round', lineJoin: 'round', interactive: false });
+    // Zoomed in (beyond zoom 8) the bright, detailed Esri imagery replaces the dark NASA one: lines get thicker and a
+    // darker outline there, so they stay as visible as zoomed out. The colours stay the same (legend).
+    const zoomedIn = () => map.getZoom() > 8;
+    const zoomWeight = (type) => (styles[type]?.weight ?? 3) * (zoomedIn() ? (type === 'planned' ? 2 : 1.3) : 1);
+    const casingStyle = (feature) => ({ color: '#0e1c13', opacity: zoomedIn() ? 0.85 : 0.55, weight: zoomWeight(feature.properties.type) + (styles[feature.properties.type]?.casing ?? 3), lineCap: 'round', lineJoin: 'round', interactive: false });
     const casing = L.geoJSON(data, { filter: isLine, style: casingStyle }).addTo(map);
     layer.addTo(map);
 
@@ -236,17 +240,23 @@ function initMap(figure) {
     let highlighted = null;
     let baseHidden = false; // the embedded lines, while more detail for the area in view is shown (below)
     let detailLines = null;
+    let detailCasing = null;
+    let actualHidden = false; // the embedded walked route, while a more detailed one is shown
+    const hidden = (feature) => isLine(feature) && (baseHidden || (actualHidden && feature.properties.type === 'actual'));
     const styleFor = (feature) => {
-        const style = styles[feature.properties.type];
+        if (!styles[feature.properties.type]) return undefined; // points (events, start, end) keep their own style
+        const style = { ...styles[feature.properties.type], weight: zoomWeight(feature.properties.type) };
         // Highlighted: same line, only another colour.
         return highlighted && feature.properties.route === highlighted ? { ...style, color: styles.highlight.color, opacity: 1 } : style;
     };
     const restyle = () => {
-        layer.setStyle((feature) => (baseHidden && isLine(feature) ? { opacity: 0 } : styleFor(feature)));
-        casing.setStyle((feature) => ({ ...casingStyle(feature), opacity: baseHidden ? 0 : 0.55 }));
+        layer.setStyle((feature) => (hidden(feature) ? { opacity: 0 } : styleFor(feature)));
+        casing.setStyle((feature) => ({ ...casingStyle(feature), opacity: hidden(feature) ? 0 : casingStyle(feature).opacity }));
         detailLines?.setStyle(styleFor);
+        detailCasing?.setStyle(casingStyle);
     };
     restyle();
+    map.on('zoomend', restyle);
 
     // Walked route by level of detail: the page embeds a coarse level; zooming in fetches more detail for the
     // visible area (GET /api/track, App\Support\WalkedTrack), from level 3 also the route pieces with every bend
@@ -265,8 +275,8 @@ function initMap(figure) {
                 baseHidden = !visible;
                 restyle();
             }
-            layer.eachLayer((line) => line.feature?.properties.type === 'actual' && line.setStyle({ opacity: visible ? styles.actual.opacity : 0 }));
-            casing.eachLayer((line) => line.feature?.properties.type === 'actual' && line.setStyle({ opacity: visible ? 0.55 : 0 }));
+            actualHidden = !visible;
+            restyle();
         };
 
         const update = async () => {
@@ -299,8 +309,11 @@ function initMap(figure) {
             if (key !== current) return; // the map moved on meanwhile
 
             detail?.remove();
+            // Outline first, then the coloured line on top. A feature group adds its layers in the order they were
+            // created (Leaflet ids), not as listed: create them in drawing order, or the outline covers the colour.
+            detailCasing = L.geoJSON(lines, { style: casingStyle, interactive: false });
             detailLines = L.geoJSON(lines, { style: styleFor, interactive: false });
-            detail = L.featureGroup([L.geoJSON(lines, { style: casingStyle, interactive: false }), detailLines]).addTo(map);
+            detail = L.featureGroup([detailCasing, detailLines]).addTo(map);
             showBase(false, level >= 3);
         };
 

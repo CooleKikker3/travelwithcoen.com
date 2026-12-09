@@ -1,4 +1,4 @@
-@props(['title' => null, 'description' => null, 'alternates' => null, 'switchUrls' => null, 'canonical' => null, 'solidNav' => false, 'image' => null])
+@props(['title' => null, 'description' => null, 'alternates' => null, 'switchUrls' => null, 'canonical' => null, 'solidNav' => false, 'image' => null, 'type' => 'website', 'published' => null, 'modified' => null, 'noindex' => false, 'jsonLd' => []])
 @php
     $locale = app()->getLocale();
     $locales = config('travel.locales');
@@ -14,20 +14,18 @@
 
     $canonical ??= $alternates[$locale] ?? $alternates[$default] ?? url()->current();
     $pageTitle = page_title($title);
-    $description ??= __('site.description');
+    $description = meta_text($description) ?? meta_text(__('site.description'));
 
     $nav = [
         'home' => __('site.nav.home'),
         'journey' => __('site.nav.journey'),
+        // Everyone: visitors see the location with the delay, family (logged in) live.
+        'live' => __('site.nav.live'),
         'stories' => __('site.nav.stories'),
         'gallery' => __('site.nav.media'),
         'equipment' => __('site.nav.equipment'),
         'about' => __('site.nav.about'),
     ];
-    // Family (logged in) gets the live map in the menu.
-    if (auth()->user()?->canSeeLiveTracking()) {
-        $nav = array_slice($nav, 0, 2, true) + ['live' => __('site.nav.live')] + array_slice($nav, 2, null, true);
-    }
     $current = preg_replace('/^[a-z]{2}\./', '', request()->route()?->getName() ?? '');
     $isActive = fn ($name) => $current === $name || str_starts_with($current, strtok($name, '.').'.') || ($name === 'journey' && str_starts_with($current, 'countries')) || ($name === 'stories' && preg_match('/^(diary|preparation)\./', $current));
 @endphp
@@ -39,18 +37,29 @@
     <title>{{ $pageTitle }}</title>
     {{ $head ?? '' }}
     <meta name="description" content="{{ $description }}">
-    <link rel="canonical" href="{{ $canonical }}">
-    @foreach ($alternates as $l => $url)
-        <link rel="alternate" hreflang="{{ $l }}" href="{{ $url }}">
-    @endforeach
-    @isset($alternates[$default])
-        <link rel="alternate" hreflang="x-default" href="{{ $alternates[$default] }}">
-    @endisset
-    <meta property="og:type" content="website">
+    @if ($noindex)
+        {{-- Error pages and pages without content yet: not in search results, and no canonical/alternates. --}}
+        <meta name="robots" content="noindex">
+    @else
+        <link rel="canonical" href="{{ $canonical }}">
+        @foreach ($alternates as $l => $url)
+            <link rel="alternate" hreflang="{{ $l }}" href="{{ $url }}">
+        @endforeach
+        @isset($alternates[$default])
+            <link rel="alternate" hreflang="x-default" href="{{ $alternates[$default] }}">
+        @endisset
+    @endif
+    <meta property="og:type" content="{{ $type }}">
+    @if ($published)
+        <meta property="article:published_time" content="{{ $published->toIso8601String() }}">
+    @endif
+    @if ($modified)
+        <meta property="article:modified_time" content="{{ $modified->toIso8601String() }}">
+    @endif
     <meta property="og:site_name" content="{{ __('site.name') }}">
     <meta property="og:title" content="{{ $title ?? __('site.tagline') }}">
     <meta property="og:description" content="{{ $description }}">
-    <meta property="og:url" content="{{ $canonical }}">
+    <meta property="og:url" content="{{ $noindex ? url()->current() : $canonical }}">
     <meta property="og:locale" content="{{ $locale === 'nl' ? 'nl_NL' : 'en_GB' }}">
     @php
         // Preview image when the page is shared: the page's own image, else the home photo (1600 px WebP when available).
@@ -61,9 +70,15 @@
         <meta property="og:image" content="{{ $shareImage }}">
         <meta name="twitter:card" content="summary_large_image">
     @endif
+    @foreach (array_filter((array) $jsonLd) as $data)
+        <script type="application/ld+json">{!! json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+    @endforeach
     <meta name="theme-color" content="#142a1c">
     <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/icon-512.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="alternate" type="application/rss+xml" title="{{ __('site.feed.title') }}" href="{{ lroute('feed') }}">
+    @stack('head')
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=bricolage-grotesque:500,700,800|caveat:600,700|nunito:400,400i,600,700,800&display=swap" rel="stylesheet">
     <script>document.documentElement.classList.add('js')</script>
@@ -168,6 +183,8 @@
         <div class="border-t border-dashed border-forest-700">
             <div class="container-page flex flex-col gap-2 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
                 <p>&copy; {{ now()->year > 2026 ? '2026–'.now()->year : '2026' }} {{ __('site.name') }} · <a href="{{ route('sitemap') }}" class="hover:text-white">{{ __('site.footer.sitemap') }}</a>
+                    · <a href="{{ lroute('privacy') }}" class="hover:text-white">{{ __('site.privacy.title') }}</a>
+                    · <a href="{{ lroute('feed') }}" class="hover:text-white">RSS</a>
                     @if ($analytics) · <button type="button" data-cookie-settings class="hover:text-white">{{ __('site.footer.cookies') }}</button>@endif
                 </p>
                 <p>{{ __('site.footer.made_by') }} <a href="https://coenvink.com" target="_blank" rel="noopener" class="font-bold text-fern-300 hover:text-white">coenvink.com</a></p>

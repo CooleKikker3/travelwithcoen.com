@@ -1,7 +1,15 @@
 @php
     $km = fn (float $value) => __('site.stats.km', ['km' => \Illuminate\Support\Number::format($value, maxPrecision: 0, locale: app()->getLocale())]);
+    // Search description: the intro, else built from the data (status and planned kilometres).
+    $status = \Illuminate\Support\Str::lcfirst($country->statusLabel()).($distances['planned'] > 0 ? ', '.$km($distances['planned']).' '.\Illuminate\Support\Str::lcfirst(__('site.stats.planned')) : '');
+    $description = meta_text($country->translate('intro')) ?? __('site.meta.country', ['country' => $country->translate('name'), 'status' => $status]);
+    $breadcrumbs = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => __('site.nav.home'), 'item' => lroute('home')],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => __('site.journey.title'), 'item' => lroute('journey')],
+        ['@type' => 'ListItem', 'position' => 3, 'name' => $country->translate('name'), 'item' => $country->url()],
+    ]];
 @endphp
-<x-layouts.app :title="$country->translate('name')" :description="$country->translate('intro')" :alternates="$alternates">
+<x-layouts.app :title="$country->translate('name')" :description="$description" :alternates="$alternates" :noindex="$country->hasNoContent()" :json-ld="[$breadcrumbs ?? null]">
     <x-page-header :country="$country" :title="$country->translate('name')" :lead="$country->translate('intro')">
         <div class="mt-6 flex flex-wrap items-center gap-3">
             <span class="badge">{{ $country->statusLabel() }}</span>

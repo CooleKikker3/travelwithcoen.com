@@ -70,16 +70,16 @@
 
 
     .btn-primary {
-        @apply inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold transition duration-300 bg-fern-300 text-forest-950 shadow-[0_4px_0_var(--color-moss-600)] hover:-translate-y-0.5 hover:-rotate-1 hover:bg-olive-300 hover:shadow-[0_6px_0_var(--color-moss-600)] active:translate-y-0.5 active:shadow-[0_1px_0_var(--color-moss-600)];
+        @apply inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold transition duration-300 bg-fern-300 text-forest-950 hover:-rotate-1 hover:bg-olive-300 active:translate-y-px;
     }
 
     .btn-ghost {
-        @apply inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold transition duration-300 border-2 border-dashed border-sage-200/50 text-sage-100 hover:rotate-1 hover:border-fern-300 hover:bg-forest-700/60;
+        @apply inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold transition duration-300 border-2 border-sage-200/50 text-sage-100 hover:rotate-1 hover:border-fern-300 hover:bg-forest-700/60;
     }
 
-    /* Same as .btn-ghost, for light backgrounds. */
+    /* Same as .btn-ghost, for light backgrounds. Solid borders: dashes mean "route" on this site. */
     .btn-outline {
-        @apply inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold transition duration-300 border-2 border-dashed border-moss-400 text-forest-800 hover:rotate-1 hover:border-moss-600 hover:bg-sage-100;
+        @apply inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold transition duration-300 border-2 border-moss-400 text-forest-800 hover:rotate-1 hover:border-moss-600 hover:bg-sage-100;
     }
 
     .badge {
@@ -583,3 +583,6 @@ main:has(> .blend-footer:last-child) ~ footer { margin-top: -80px; position: rel
 /* Reading guide at the top of an article (x-reading-guide): a warm note, slightly crooked. */
 .reading-guide { position: relative; padding: 1.1rem 1.25rem; border-radius: 1rem; background: var(--color-sand-100);
     box-shadow: 0 1px 0 rgb(0 0 0 / .04), 0 14px 30px -18px rgb(20 42 28 / .45); transform: rotate(-.6deg); }
+
+/* Map canvas: the colour of the oceans on the satellite tiles instead of Leaflet's grey while tiles load. */
+[data-map-canvas].leaflet-container { background: #0b1a2e; }

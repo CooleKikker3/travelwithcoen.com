@@ -4,15 +4,28 @@ namespace Tests\Feature;
 
 use App\Enums\ArticleStatus;
 use App\Enums\ArticleType;
+use App\Enums\DayType;
 use App\Enums\Role;
 use App\Enums\RouteType;
 use App\Filament\Pages\SiteTexts as SiteTextsPage;
+use App\Filament\Resources\Articles\Pages\EditArticle;
+use App\Filament\Support\TrackingPointSelect;
+use App\Filament\Widgets\QuickActions;
 use App\Models\Article;
 use App\Models\Country;
 use App\Models\CountryRoute;
+use App\Models\GalleryItem;
+use App\Models\JourneyDay;
+use App\Models\TrackingPoint;
 use App\Models\User;
+use App\Support\GpxExport;
+use App\Support\Settings;
 use App\Support\SiteTexts;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -46,14 +59,15 @@ class SiteTest extends TestCase
     {
         $this->get('/')->assertOk()->assertDontSee('fetchpriority', false);
 
-        \App\Support\Settings::set(['home_image' => 'site/hero.jpg']);
+        Settings::set(['home_image' => 'site/hero.jpg']);
         $this->get('/')->assertOk()->assertSee('site/hero.jpg', false);
     }
 
     public function test_dutch_visitors_get_the_dutch_home_page_unless_they_choose_english(): void
     {
         $this->get('/', ['Accept-Language' => 'nl-NL,nl;q=0.9,en;q=0.8'])->assertRedirect(url('/nl'));
-        $this->get('/', ['CF-IPCountry' => 'NL', 'Accept-Language' => 'en-US'])->assertRedirect(url('/nl'));
+        // The location does not count, only the browser language: English speakers in the Netherlands stay on English.
+        $this->get('/', ['CF-IPCountry' => 'NL', 'Accept-Language' => 'en-US'])->assertOk();
         $this->get('/', ['Accept-Language' => 'en-US,en;q=0.9'])->assertOk();
         $this->get('/about', ['Accept-Language' => 'nl-NL'])->assertOk(); // only the home page redirects
 
@@ -81,7 +95,7 @@ class SiteTest extends TestCase
 
     public function test_a_closed_website_shows_coming_soon_except_to_admins_and_preview_ips(): void
     {
-        \App\Support\Settings::set(['site_open' => false]);
+        Settings::set(['site_open' => false]);
         config(['travel.preview_ips' => ['10.0.0.5']]);
 
         $this->get('/about')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertSee('Something is coming')->assertDontSee('About the project');
@@ -89,7 +103,7 @@ class SiteTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.5'])->get('/about')->assertOk();
         $this->actingAs(User::factory()->create(['role' => Role::Admin]))->get('/about')->assertOk();
 
-        \App\Support\Settings::set(['site_open' => true]);
+        Settings::set(['site_open' => true]);
         $this->get('/about')->assertOk();
     }
 
@@ -97,14 +111,14 @@ class SiteTest extends TestCase
     {
         Storage::fake('public');
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
-        $widget = \App\Filament\Widgets\QuickActions::class;
+        $widget = QuickActions::class;
 
         // GPS locations: the latest is chosen by default, and only the newest 5 are loaded.
         foreach (range(1, 7) as $i) {
-            \App\Models\TrackingPoint::create(['latitude' => 52 + $i / 100, 'longitude' => 4.5, 'source' => 'test', 'recorded_at' => now()->subDays(2)->addMinutes($i), 'received_at' => now()]);
+            TrackingPoint::create(['latitude' => 52 + $i / 100, 'longitude' => 4.5, 'source' => 'test', 'recorded_at' => now()->subDays(2)->addMinutes($i), 'received_at' => now()]);
         }
-        $latest = \App\Models\TrackingPoint::latest('recorded_at')->first();
-        $select = \App\Filament\Support\TrackingPointSelect::make('p', 'P');
+        $latest = TrackingPoint::latest('recorded_at')->first();
+        $select = TrackingPointSelect::make('p', 'P');
         $this->assertSame($latest->id, $select->getDefaultState());
 
         // No signal yesterday: started afterwards, with yesterday's time.
@@ -112,7 +126,7 @@ class SiteTest extends TestCase
         Livewire::test($widget)
             ->assertActionHidden('endDay')
             ->callAction('startDay', ['started_at_other' => true, 'started_at' => now()->subDay()->setTime(8, 30), 'start_location' => 'Lisse']);
-        $day = \App\Models\JourneyDay::sole();
+        $day = JourneyDay::sole();
         $this->assertSame(now()->subDay()->toDateString(), $day->date->toDateString());
         $this->assertSame($latest->id, $day->start_point_id);
 
@@ -121,47 +135,47 @@ class SiteTest extends TestCase
         Livewire::test($widget)->assertActionDisabled('startDay')->assertActionDisabled('restDay'); // today is set
         Livewire::test($widget)
             ->assertActionVisible('endDay')
-            ->callAction('endDay', ['day_id' => $day->id, 'ended_at_other' => true, 'ended_at' => now()->subDay()->setTime(16, 0), 'end_location' => 'Haarlem', 'distance_km' => 21.5, 'sleep_photo' => \Illuminate\Http\UploadedFile::fake()->image('tent.jpg', 400, 300)]);
+            ->callAction('endDay', ['day_id' => $day->id, 'ended_at_other' => true, 'ended_at' => now()->subDay()->setTime(16, 0), 'end_location' => 'Haarlem', 'distance_km' => 21.5, 'sleep_photo' => UploadedFile::fake()->image('tent.jpg', 400, 300)]);
 
         $day->refresh();
         $this->assertSame('Haarlem', $day->end_location);
         $this->assertSame(450, $day->walking_minutes);
-        $this->assertSame(1, \App\Models\JourneyDay::whereNull('ended_at')->count()); // today is still open
+        $this->assertSame(1, JourneyDay::whereNull('ended_at')->count()); // today is still open
 
         // Photo of the sleeping spot: in the gallery, but for visitors only after the tracking delay.
         auth()->logout();
-        $photo = \App\Models\GalleryItem::sole();
+        $photo = GalleryItem::sole();
         $this->assertSame([$day->id, 'Waar ik sliep: Haarlem', true], [$photo->journey_day_id, $photo->translate('caption', 'nl'), $photo->is_sleeping_spot]);
-        $this->assertSame(0, \App\Models\GalleryItem::public()->count());
+        $this->assertSame(0, GalleryItem::public()->count());
         $this->travel(15)->days();
-        $this->assertSame(1, \App\Models\GalleryItem::public()->count());
+        $this->assertSame(1, GalleryItem::public()->count());
     }
 
     public function test_a_journey_day_gets_the_local_date(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
-        \Filament\Support\Facades\FilamentTimezone::set('Asia/Ho_Chi_Minh');
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-11-02 23:30', 'UTC')); // 06:30 on 3 November in Hanoi
+        FilamentTimezone::set('Asia/Ho_Chi_Minh');
+        $this->travelTo(Carbon::parse('2027-11-02 23:30', 'UTC')); // 06:30 on 3 November in Hanoi
 
-        Livewire::test(\App\Filament\Widgets\QuickActions::class)->callAction('startDay');
+        Livewire::test(QuickActions::class)->callAction('startDay');
 
-        $this->assertSame('2027-11-03', \App\Models\JourneyDay::sole()->date->toDateString());
+        $this->assertSame('2027-11-03', JourneyDay::sole()->date->toDateString());
     }
 
     public function test_a_day_can_be_marked_as_rest_day(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
-        $widget = \App\Filament\Widgets\QuickActions::class;
+        $widget = QuickActions::class;
 
         Livewire::test($widget)->assertActionEnabled('restDay')->callAction('restDay', ['date' => today()->toDateString()]);
 
-        $this->assertSame(\App\Enums\DayType::Rest, \App\Models\JourneyDay::sole()->type);
+        $this->assertSame(DayType::Rest, JourneyDay::sole()->type);
         Livewire::test($widget)->assertActionDisabled('restDay')->assertActionDisabled('startDay');
 
         // Days are numbered in order, rest days included: walk, rest (today), walk.
-        \App\Models\JourneyDay::create(['date' => today()->subDay(), 'type' => \App\Enums\DayType::Walk]);
-        \App\Models\JourneyDay::create(['date' => today()->addDay(), 'type' => \App\Enums\DayType::Walk]);
-        $names = \App\Models\JourneyDay::select('journey_days.*')->withNumber()->orderBy('date')->get()->map->name()->all();
+        JourneyDay::create(['date' => today()->subDay(), 'type' => DayType::Walk]);
+        JourneyDay::create(['date' => today()->addDay(), 'type' => DayType::Walk]);
+        $names = JourneyDay::select('journey_days.*')->withNumber()->orderBy('date')->get()->map->name()->all();
         $this->assertSame(['Day 1', 'Day 2', 'Day 3'], $names);
         $this->get('/admin/journey-days')->assertOk()->assertSeeInOrder(['Dag 3', 'Dag 2', 'Dag 1']);
     }
@@ -228,7 +242,7 @@ class SiteTest extends TestCase
         // The first point is home (start of the first route piece): hidden on the website, like GPS points near it.
         $this->get('/journey')->assertOk()->assertSee('"type":"planned"', false)->assertSee('[4.7,52.5]', false)->assertDontSee('[4.56,52.26]', false);
         $this->get('/nl/landen/nederland')->assertOk()->assertSee('[4.76,52.96]', false)->assertDontSee('52.26', false);
-        \App\Models\TrackingPoint::create(['latitude' => 52.2603, 'longitude' => 4.5605, 'source' => 'test', 'recorded_at' => now()->subDays(30), 'received_at' => now()]);
+        TrackingPoint::create(['latitude' => 52.2603, 'longitude' => 4.5605, 'source' => 'test', 'recorded_at' => now()->subDays(30), 'received_at' => now()]);
         $this->getJson('/api/public/tracking')->assertJsonCount(0, 'lines');
 
         // Logged in (family, admin): no privacy zone on the maps; the public API stays public.
@@ -242,7 +256,7 @@ class SiteTest extends TestCase
         $this->assertSame([[4.7, 52.5], 'Lisse'], [$start['geometry']['coordinates'], $start['properties']['label']]);
 
         // The whole route, home included, can be downloaded as GPX in the CMS (e.g. for a Garmin).
-        $this->assertStringContainsString('<trkpt lat="52.260000" lon="4.560000">', \App\Support\GpxExport::route($route));
+        $this->assertStringContainsString('<trkpt lat="52.260000" lon="4.560000">', GpxExport::route($route));
     }
 
     public function test_slugs_are_generated_per_locale(): void
@@ -349,7 +363,7 @@ class SiteTest extends TestCase
     public function test_the_chosen_part_of_a_cover_photo_stays_in_view(): void
     {
         $article = $this->article(['cover_focus' => '40% 15%']);
-        \Illuminate\Support\Facades\DB::table('articles')->where('id', $article->id)->update(['cover_image' => 'articles/covers/kennedymars.jpg']);
+        DB::table('articles')->where('id', $article->id)->update(['cover_image' => 'articles/covers/kennedymars.jpg']);
 
         $this->get('/preparation/first-night-in-the-tent')->assertSee('object-position: 40% 15%', false);
         $this->assertSame('50% 50%', (new Article(['cover_focus' => 'url(evil)']))->coverPosition()); // only "x% y%"
@@ -358,7 +372,7 @@ class SiteTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => Role::Admin]))
             ->get("/admin/articles/{$article->id}/edit")->assertOk()->assertSee('Wat moet in beeld blijven?');
         $this->get('/admin/articles/create')->assertOk()->assertDontSee('Wat moet in beeld blijven?');
-        Livewire::test(\App\Filament\Resources\Articles\Pages\EditArticle::class, ['record' => $article->id])
+        Livewire::test(EditArticle::class, ['record' => $article->id])
             ->set('data.cover_focus', '30% 20%')->call('save')->assertHasNoErrors();
         $this->assertSame('30% 20%', $article->fresh()->cover_focus);
     }
@@ -368,7 +382,7 @@ class SiteTest extends TestCase
         config(['services.google_analytics.id' => null]); // not from the local .env
         $this->get('/about')->assertDontSee('instagram.com')->assertDontSee('data-analytics', false);
 
-        \App\Support\Settings::set(['instagram_url' => 'https://instagram.com/coen', 'facebook_url' => null]);
+        Settings::set(['instagram_url' => 'https://instagram.com/coen', 'facebook_url' => null]);
         config(['services.google_analytics.id' => 'G-TEST123']);
 
         $this->get('/about')->assertSee('https://instagram.com/coen')->assertDontSee('facebook.com')

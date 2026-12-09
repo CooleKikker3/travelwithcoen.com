@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('site.media.title')">
+<x-layouts.app :title="__('site.media.title')" :description="__('site.meta.gallery')">
     <x-page-header :title="__('site.media.title')" :lead="__('site.media.lead')" />
 
     <div class="container-page mt-12">

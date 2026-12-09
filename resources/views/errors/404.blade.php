@@ -5,7 +5,7 @@
     }
 @endphp
 {{-- Page not found: a sand-coloured travel-journal page with a stamp, flowing into the dark footer. --}}
-<x-layouts.app :title="__('site.errors.not_found_title')" solid-nav>
+<x-layouts.app :title="__('site.errors.not_found_title')" solid-nav noindex>
     <section class="topo-sand blend-footer relative overflow-hidden bg-sand-100 text-forest-900">
         <div class="container-page flex min-h-[70vh] flex-col items-center justify-center pt-12 pb-40 text-center">
             {{-- Compass, bobbing a little: lost, but still looking. --}}

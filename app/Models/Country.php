@@ -3,11 +3,15 @@
 namespace App\Models;
 
 use App\Enums\CountryStatus;
+use App\Enums\RouteType;
 use App\Models\Concerns\HasTranslations;
+use App\Support\RouteGeometry;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 
 #[Fillable(['iso_code', 'name', 'slug', 'intro', 'story', 'status', 'sort_order', 'is_published'])]
 class Country extends Model
@@ -48,7 +52,7 @@ class Country extends Model
         // A new country (or a changed country code) changes which points lie where: re-assign after the response.
         static::saved(function (Country $country) {
             if ($country->wasRecentlyCreated || $country->wasChanged('iso_code')) {
-                dispatch(fn () => \Illuminate\Support\Facades\Artisan::call('geo:countries'))->afterResponse();
+                dispatch(fn () => Artisan::call('geo:countries'))->afterResponse();
             }
         });
     }
@@ -66,21 +70,22 @@ class Country extends Model
         if ($this->status !== CountryStatus::Tentative) {
             return $this->status->getLabel();
         }
-        $planned = RoutePoint::where('country_id', $this->id)->whereHas('route', fn ($query) => $query->where('type', \App\Enums\RouteType::Planned))->exists();
+        $planned = RoutePoint::where('country_id', $this->id)->whereHas('route', fn ($query) => $query->where('type', RouteType::Planned))->exists();
 
         return match (true) {
             ! $planned => __('countries.planning.none'),
-            \App\Support\RouteGeometry::lastPlannedPoint()?->country_id === $this->id => __('countries.planning.partly'),
+            RouteGeometry::lastPlannedPoint()?->country_id === $this->id => __('countries.planning.partly'),
             default => __('countries.planning.full'),
         };
     }
 
-    public function routesThrough(): \Illuminate\Support\Collection
+    public function routesThrough(): Collection
     {
         return CountryRoute::whereHas('points', fn ($q) => $q->where('country_id', $this->id))
             ->orWhere(fn ($q) => $q->where('country_id', $this->id)->whereNull('country_km'))
             ->orderBy('sort_order')->get();
     }
+
     public function days(): HasMany
     {
         return $this->hasMany(JourneyDay::class);
@@ -94,6 +99,19 @@ class Country extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('is_published', true)->orderBy('sort_order');
+    }
+
+    /**
+     * Nothing to read or see yet: no intro or story, no published stories, no route through it and no public photos.
+     * Such pages get noindex and stay out of the sitemap until there is content.
+     */
+    public function hasNoContent(): bool
+    {
+        return blank(strip_tags((string) $this->translate('intro'))) && blank(strip_tags((string) $this->translate('story')))
+            && ! $this->articles()->published()->exists()
+            && ! RoutePoint::where('country_id', $this->id)->exists()
+            && ! $this->routes()->whereHas('points')->exists()
+            && ! $this->gallery()->public()->exists();
     }
 
     /** Flag emoji derived from the ISO 3166-1 alpha-2 code. */

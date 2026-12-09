@@ -1,7 +1,7 @@
 @php
     $photo = ($path = \App\Support\Settings::get('gear_image')) ? \App\Support\MediaStorage::url($path) : null;
 @endphp
-<x-layouts.app :title="__('site.equipment.title')" :image="$photo">
+<x-layouts.app :title="__('site.equipment.title')" :description="__('site.meta.equipment')" :image="$photo">
     <x-page-header :title="__('site.equipment.title')" :lead="__('site.equipment.lead')" />
 
     @if ($photo)

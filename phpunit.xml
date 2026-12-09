@@ -18,6 +18,7 @@
         </include>
     </source>
     <php>
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="R2_ENABLED" value="false"/>
         <env name="YOUTUBE_CHANNEL" value=""/>

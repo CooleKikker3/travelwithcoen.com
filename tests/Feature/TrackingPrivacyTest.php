@@ -118,9 +118,8 @@ class TrackingPrivacyTest extends TestCase
         // Visitors: the day of 20 days ago, with the delay explained; the recent rest day stays hidden.
         $this->get('/')->assertSee('Day 1')->assertSee('To Hanoi')->assertSee('runs 14 days behind')->assertDontSee('rest day');
         $this->get('/journey')->assertSee('Day by day')->assertSee('Nijmegen')->assertSee('Kleve')->assertDontSee('Secret village');
-        $this->get('/')->assertDontSee('href="'.url('/live').'"', false);
 
-        // Family: live, without the delay note, and "Live" in the menu.
+        // Family: live, without the delay note.
         $this->actingAs($this->trusted());
         $this->get('/')->assertSee('Day 2')->assertSee('rest day')->assertDontSee('runs 14 days behind')->assertSee('href="'.url('/live').'"', false);
         $this->get('/journey')->assertSee('Secret village');

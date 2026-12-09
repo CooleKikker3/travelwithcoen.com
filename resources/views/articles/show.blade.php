@@ -1,6 +1,31 @@
 @php
     $default = $article->originalLocale();
     $contentLocale = $isTranslated ? app()->getLocale() : $default;
+    $articleUrl = $isTranslated ? $article->url() : $article->url($default);
+    $jsonLd = [
+        array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'BlogPosting',
+            'headline' => $article->translate('title'),
+            'description' => meta_text($article->translate('excerpt')),
+            'image' => $article->coverUrl(),
+            'datePublished' => $article->published_at?->toIso8601String(),
+            'dateModified' => $article->updated_at?->toIso8601String(),
+            'inLanguage' => $contentLocale,
+            'author' => ['@type' => 'Person', 'name' => 'Coen', 'url' => lroute('about')],
+            'publisher' => ['@type' => 'Person', 'name' => 'Coen'],
+            'mainEntityOfPage' => $articleUrl,
+        ]),
+        [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => __('site.nav.home'), 'item' => lroute('home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => __('site.journey.stories_title'), 'item' => lroute('stories')],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $article->translate('title'), 'item' => $articleUrl],
+            ],
+        ],
+    ];
 @endphp
 <x-layouts.app
     :title="$article->translate('title')"
@@ -9,11 +34,15 @@
     :switch-urls="$switchUrls"
     :canonical="$isTranslated ? null : $article->url($default)"
     :image="$article->coverUrl()"
+    type="article"
+    :published="$article->published_at"
+    :modified="$article->updated_at"
+    :json-ld="$jsonLd"
 >
     <article>
         <header class="wave-bottom relative isolate overflow-hidden bg-forest-800 text-sage-100">
             @if ($article->coverUrl())
-                <img src="{{ $article->coverUrl() }}" alt="" class="absolute inset-0 -z-20 size-full object-cover" style="object-position: {{ $article->coverPosition() }}" fetchpriority="high">
+                <img src="{{ $article->coverUrl() }}" alt="{{ $article->translate('title') }}" lang="{{ $contentLocale }}" class="absolute inset-0 -z-20 size-full object-cover" style="object-position: {{ $article->coverPosition() }}" fetchpriority="high">
                 <div class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950/90 via-forest-900/60 to-forest-900/30"></div>
             @endif
             <div class="topo absolute inset-0 -z-10" aria-hidden="true"></div>

@@ -1,7 +1,26 @@
 @php
     [$title, $lead] = [__('site.home.title'), __('site.home.lead', ['departure' => __('site.departure')])];
+    // Structured data for search engines: the website and who it is about (social links from Settings).
+    $jsonLd = [
+        [
+            '@context' => 'https://schema.org',
+            '@type' => 'WebSite',
+            'name' => __('site.name'),
+            'url' => lroute('home'),
+            'inLanguage' => app()->getLocale(),
+            'description' => meta_text(__('site.description')),
+        ],
+        [
+            '@context' => 'https://schema.org',
+            '@type' => 'Person',
+            'name' => 'Coen',
+            'url' => lroute('about'),
+            'homeLocation' => ['@type' => 'Place', 'name' => config('travel.start.name')],
+            'sameAs' => array_values([...\App\Support\Settings::socialLinks(), 'https://coenvink.com']),
+        ],
+    ];
 @endphp
-<x-layouts.app>
+<x-layouts.app :description="__('site.meta.home', ['departure' => trim(__('site.departure'))])" :json-ld="$jsonLd ?? []">
     @if ($heroImage)
         {{-- The hero photo is the largest element: start downloading it right away. --}}
         <x-slot:head>
@@ -11,9 +30,10 @@
     {{-- Hero: the photo chosen in Settings, with the green wave pattern over a gradient; without a photo just the pattern. --}}
     <section class="wave-bottom relative isolate overflow-hidden bg-forest-900 text-sage-100">
         @if ($heroImage)
-            <img src="{{ $heroImage }}" @if ($heroSrcset) srcset="{{ $heroSrcset }}" sizes="100vw" @endif alt="" class="drift absolute inset-0 -z-20 size-full object-cover" fetchpriority="high">
-            <div class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950/90 via-forest-900/60 to-forest-900/10"></div>
-            <div class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950/70 to-transparent to-40%"></div>
+            <img src="{{ $heroImage }}" @if ($heroSrcset) srcset="{{ $heroSrcset }}" sizes="100vw" @endif alt="{{ __('site.home.image_alt') }}" class="drift absolute inset-0 -z-20 size-full object-cover" fetchpriority="high">
+            {{-- Dark behind the text on the left, the photo free on the right. --}}
+            <div class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950/85 via-forest-900/45 to-transparent"></div>
+            <div class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950/60 to-transparent to-35%"></div>
         @endif
         <div class="topo absolute inset-0 -z-10" aria-hidden="true"></div>
 
@@ -111,7 +131,8 @@
         @if ($latest->isEmpty())
             <p class="mt-8 rounded-2xl border border-dashed border-sage-200 p-8 text-center text-moss-600">{{ __('site.home.empty') }}</p>
         @else
-            <div class="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {{-- One or two stories: centred, without an empty third column. --}}
+            <div @class(["mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2", "lg:grid-cols-3" => $latest->count() >= 3, "mx-auto max-w-4xl" => $latest->count() === 2, "mx-auto max-w-md sm:grid-cols-1" => $latest->count() === 1])>
                 @foreach ($latest as $article)
                     <x-article-card :article="$article" :index="$loop->index" />
                 @endforeach

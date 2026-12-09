@@ -19,6 +19,11 @@ class SecurityHeaders
             'Permissions-Policy' => 'geolocation=(), camera=(), microphone=()',
         ]);
 
+        // The admin panel, login and API are never meant for search results (robots.txt only asks crawlers not to visit).
+        if ($request->is('admin', 'admin/*', 'login', '*/login', 'api/*') && ! $request->is('api/public/route-plan')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         return $response;
     }
 }
