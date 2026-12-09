@@ -24,6 +24,7 @@ class SiteVisits
         // Family accounts (logged in, not admins): how often they come by.
         if ($first && $request->user()) {
             $request->user()->newQuery()->whereKey($request->user()->getKey())->toBase()->update(['site_visits' => DB::raw('site_visits + 1'), 'last_visit_at' => now()]);
+            DB::table('user_visits')->upsert([['user_id' => $request->user()->getKey(), 'date' => today()->toDateString(), 'visits' => 1]], ['user_id', 'date'], ['visits' => DB::raw('user_visits.visits + excluded.visits')]);
         }
 
         DB::table('site_visits')->upsert([[

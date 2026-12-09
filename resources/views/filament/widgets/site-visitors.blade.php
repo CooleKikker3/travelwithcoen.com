@@ -62,8 +62,9 @@
         @if ($family->isNotEmpty())
             <div style="margin-top:1.75rem;font-size:.875rem">
                 <div style="font-weight:600;margin-bottom:.4rem">Familie (ingelogd)</div>
+                <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:.5rem;padding:.3rem 0;{{ $muted }};font-weight:600"><span>Naam</span><span style="text-align:right">7 dagen</span><span style="text-align:right">30 dagen</span><span style="text-align:right">Totaal</span><span style="text-align:right">Laatst</span></div>
                 @foreach ($family as $member)
-                    <div style="display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;{{ $row }}"><span>{{ $member->name }}</span><span>{{ $member->site_visits }}× langs geweest · <span style="opacity:.65">{{ $member->last_visit_at ? 'laatst '.$member->last_visit_at->diffForHumans() : 'nog nooit' }}</span></span></div>
+                    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:.5rem;padding:.3rem 0;{{ $row }}"><span>{{ $member->name }}</span><span style="text-align:right">{{ $member->week_visits }}×</span><span style="text-align:right">{{ $member->month_visits }}×</span><span style="text-align:right">{{ $member->site_visits }}×</span><span style="text-align:right;opacity:.65">{{ $member->last_visit_at?->diffForHumans() ?? 'nog nooit' }}</span></div>
                 @endforeach
                 <div style="{{ $muted }};margin-top:.4rem">Telt alleen bezoeken waarbij iemand is ingelogd (vanaf 9 december 2026).</div>
             </div>

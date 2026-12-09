@@ -31,7 +31,10 @@ class SiteVisitors extends Widget
             'max' => max(1, $days->max('visits')),
             'pages' => DB::table('site_visits')->where('date', '>=', $since)->groupBy('path')->selectRaw('path, sum(views) as views')->orderByDesc('views')->limit(10)->get(),
             'sources' => DB::table('site_visits')->where('date', '>=', $since)->where('source', '!=', 'site')->groupBy('source')->selectRaw('source, sum(visits) as visits')->orderByDesc('visits')->get(),
-            'family' => User::where('role', Role::TrustedViewer)->orderByDesc('last_visit_at')->get(['name', 'site_visits', 'last_visit_at']),
+            'family' => User::where('role', Role::TrustedViewer)->orderByDesc('last_visit_at')
+                ->select(['users.name', 'users.site_visits', 'users.last_visit_at'])
+                ->addSelect(['week_visits' => DB::table('user_visits')->selectRaw('coalesce(sum(visits), 0)')->whereColumn('user_id', 'users.id')->where('date', '>=', today()->subDays(6)->toDateString()), 'month_visits' => DB::table('user_visits')->selectRaw('coalesce(sum(visits), 0)')->whereColumn('user_id', 'users.id')->where('date', '>=', today()->subDays(29)->toDateString())])
+                ->get(),
             'devices' => DB::table('site_visits')->where('date', '>=', $since)->groupBy('device')->selectRaw('device, sum(visits) as visits')->pluck('visits', 'device'),
         ];
     }

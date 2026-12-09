@@ -32,6 +32,7 @@ class SiteVisitsTest extends TestCase
         $this->assertSame(1, $family->fresh()->site_visits);
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
         $this->get('/admin/statistics')->assertOk();
-        Livewire::test(SiteVisitors::class)->assertSee('eigen teller')->assertSee('Google Analytics')->assertSee('Instagram')->assertSee('Oma');
+        Livewire::test(SiteVisitors::class)->assertSee('eigen teller')->assertSee('Google Analytics')->assertSee('Instagram')->assertSee('Oma')->assertSee('30 dagen');
+        $this->assertSame(1, (int) DB::table('user_visits')->where('user_id', $family->id)->value('visits'));
     }
 }
