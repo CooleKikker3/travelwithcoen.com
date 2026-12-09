@@ -471,7 +471,7 @@ function todayView() {
         ${drafts.length ? `<ul class="list" style="margin-top:8px">${drafts.map(storyRow).join('')}</ul>` : ''}
         <div class="actions"><button class="btn light" data-story="new">${icon('plus')} Nieuw verhaal</button></div></div>`);
     // Minimal visitor numbers (own counter, all visitors; details are in Google Analytics).
-    if (db.visitors) parts.push(`<p class="visitors">${icon('eye')}<span>Bezoekers vandaag <strong>${db.visitors.today}</strong> · 7 dagen <strong>${db.visitors.week}</strong></span></p>`);
+    if (db.visitors) parts.unshift(`<div class="visitors">${[["vandaag", db.visitors.today], ["7 dagen", db.visitors.week]].map(([l, n]) => `<div class="card">${icon("eye")}<strong>${n}</strong><span>bezoekers ${l}</span></div>`).join("")}</div>`);
     return parts.join('');
 }
 

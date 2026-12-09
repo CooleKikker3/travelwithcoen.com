@@ -43,7 +43,7 @@ return [
 
 ## In short
 - You can read and watch everything without an account and without filling in anything about yourself.
-- I only measure how the site is used if you say "yes" to that yourself.
+- I count visits without cookies and without remembering who you are. More detailed measuring (Google Analytics) only happens if you say "yes" to that yourself.
 - There are no ads on this site and I do not sell anything, data included.
 - The maps show where I am. The website never asks for your location.
 
@@ -58,9 +58,11 @@ To work properly, the website uses a few small files in your browser (cookies). 
 
 I keep track of how often a story is read. It counts once per visit and nothing about you is stored: only the number goes up. If you click a link in one of my Instagram stories, I count that too, with only the story, the language and the time.
 
+I also count visits to the whole site: per day, per page, what kind of website you came from (for example Google or Instagram) and whether you use a phone or a computer. Only totals are kept, no IP address and nothing else that could identify you. No extra cookie is needed for this: the session cookie above only makes a visit of several pages count as one visit.
+
 Like almost every web server, this one keeps a technical log, including your IP address and which page you requested. I only use it to track down problems and misuse, and it is deleted automatically after a while.
 
-## Counting visitors, only if you agree
+## Google Analytics, only if you agree
 I enjoy seeing how many people read along and which stories they like best, and it helps me write better ones. For this I use Google Analytics, but only if you click ":accept" in the cookie notice. Google then sets cookies (starting with `_ga`) and sees, for example, which pages you view, roughly for how long, on what kind of device and from which country. I only see totals, not who you are.
 
 If you click ":decline", Google Analytics is not loaded at all and you miss nothing: the whole site works just the same. Your choice is remembered in your own browser. Changed your mind? Click "Cookies" at the bottom of the page and choose again.
@@ -73,7 +75,7 @@ For a few things I use services of other companies. When your browser fetches so
 - **YouTube** shows my videos, but only once you click play yourself, and through the privacy-friendly version (youtube-nocookie.com).
 
 ## Family and friends with an account
-A few people close to me have an account, so they can follow my location live. For them I only store a name, an email address and an encrypted password. If you want your account removed, just let me know.
+A few people close to me have an account, so they can follow my location live. For them I only store a name, an email address and an encrypted password, and when they are logged in also how often they visit the site and when they last did. If you want your account removed, just let me know.
 
 ## Your rights
 You can always ask me which data I have about you, and ask me to correct or delete it. I am happy to help. If you feel I do not handle your data properly, you can file a complaint with the Dutch Data Protection Authority (Autoriteit Persoonsgegevens).

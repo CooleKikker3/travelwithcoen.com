@@ -221,5 +221,8 @@ button.update { width: 100%; border: 0; text-align: left; font: inherit; }
 .block.photo.size-quarter img { width: 35%; }
 .block.photo.align-right img { margin-left: auto; }
 .block.photo.align-center img { margin-inline: auto; }
-.visitors { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: var(--muted); font-size: .9rem; }
-.visitors strong { color: var(--forest-700); }
+.visitors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.visitors .card { display: grid; justify-items: start; gap: 0; padding: 12px 14px; }
+.visitors .ico { color: var(--fern-400); }
+.visitors span { color: var(--muted); font-size: .8rem; font-weight: 700; }
+.visitors strong { font: 800 1.6rem/1.1 var(--display); color: var(--forest-800); }

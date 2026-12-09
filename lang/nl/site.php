@@ -43,7 +43,7 @@ return [
 
 ## In het kort
 - Je kunt alles lezen en bekijken zonder account en zonder iets over jezelf in te vullen.
-- Ik meet alleen hoe de site gebruikt wordt als jij daar zelf "ja" op zegt.
+- Ik tel bezoeken zonder cookies en zonder te onthouden wie je bent. Uitgebreider meten (Google Analytics) gebeurt alleen als jij daar zelf "ja" op zegt.
 - Er staan geen advertenties op deze site en ik verkoop niets door, ook geen gegevens.
 - De kaarten laten zien waar ík ben. Naar jouw locatie vraagt de website nooit.
 
@@ -58,9 +58,11 @@ Om de website goed te laten werken, gebruikt hij een paar kleine bestandjes in j
 
 Ik houd bij hoe vaak een verhaal gelezen wordt. Dat telt één keer per bezoek en er wordt niets over jou bij opgeslagen: alleen het getal gaat omhoog. Klik je op een link in een van mijn Instagram-verhalen, dan tel ik ook dat, met alleen het verhaal, de taal en het tijdstip.
 
+Daarnaast tel ik bezoeken aan de hele site: per dag, per pagina, van wat voor soort website je kwam (bijvoorbeeld Google of Instagram) en of je een telefoon of een computer gebruikt. Er worden alleen totalen bewaard, geen IP-adres en niets anders waaraan jij te herkennen bent. Daarvoor is geen extra cookie nodig: de sessiecookie hierboven zorgt er alleen voor dat een bezoek met meerdere pagina\'s als één bezoek telt.
+
 Zoals bijna elke webserver houdt ook deze een technisch logboek bij, met onder meer je IP-adres en welke pagina je opvroeg. Dat gebruik ik alleen om storingen en misbruik op te sporen, en het wordt na een tijdje automatisch gewist.
 
-## Bezoekers tellen, alleen als jij dat goed vindt
+## Google Analytics, alleen als jij dat goed vindt
 Ik vind het leuk en nuttig om te zien hoeveel mensen meelezen en welke verhalen ze het mooist vinden. Daarvoor gebruik ik Google Analytics, maar alleen als je bij de cookiemelding op ":accept" klikt. Google zet dan cookies (die beginnen met `_ga`) en ziet bijvoorbeeld welke pagina\'s je bekijkt, hoe lang ongeveer, met wat voor apparaat en uit welk land. Ik zie daarvan alleen totalen, niet wie jij bent.
 
 Klik je op ":decline", dan wordt Google Analytics helemaal niet geladen en mis je niets: de hele site werkt gewoon. Je keuze wordt in je eigen browser onthouden. Bedenk je je? Klik dan onderaan de pagina op "Cookies" en kies opnieuw.
@@ -73,7 +75,7 @@ Voor een paar dingen gebruik ik diensten van andere bedrijven. Als je browser ie
 - **YouTube** toont mijn video\'s, maar pas als je zelf op afspelen klikt, en via de privacyvriendelijke versie (youtube-nocookie.com).
 
 ## Familie en vrienden met een account
-Een paar mensen dichtbij mij hebben een account, zodat ze mijn locatie live kunnen volgen. Van hen bewaar ik alleen een naam, een e-mailadres en een versleuteld wachtwoord. Wil je dat jouw account verdwijnt, laat het me weten.
+Een paar mensen dichtbij mij hebben een account, zodat ze mijn locatie live kunnen volgen. Van hen bewaar ik alleen een naam, een e-mailadres en een versleuteld wachtwoord, en als ze ingelogd zijn ook hoe vaak ze de site bezoeken en wanneer voor het laatst. Wil je dat jouw account verdwijnt, laat het me weten.
 
 ## Jouw rechten
 Je mag me altijd vragen welke gegevens ik van je heb, en vragen om die te verbeteren of te verwijderen. Ik help je daar graag mee. Vind je dat ik niet goed met je gegevens omga, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.
