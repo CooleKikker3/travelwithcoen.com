@@ -1,0 +1,11 @@
+{
+  "appId": "com.travelwithcoen.app",
+  "appName": "Travel with Coen",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#142a1c"
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

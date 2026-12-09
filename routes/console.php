@@ -212,3 +212,28 @@ Artisan::command('testdata:remove', function () {
 Artisan::command('track:rebuild', function () {
     $this->info(WalkedTrack::rebuildAll().' day(s) of walked route rebuilt.');
 })->purpose('Rebuild the stored walked route (all levels of detail)');
+
+// Publishes a new version of the Android app (mobile/): uploads the APK and sets the version the app compares
+// with its own (it then offers the update). Same as "Android-app > Nieuwe versie uploaden" in the CMS.
+Artisan::command('app:release {apk : Path to the signed APK} {version : e.g. 0.1.0} {code : versionCode from build.gradle} {--notes= : What is new}', function () {
+    if (! is_file($apk = $this->argument('apk'))) {
+        $this->error('File not found: '.$apk);
+
+        return 1;
+    }
+    if ((int) $this->argument('code') <= (int) Settings::get('app_version_code')) {
+        $this->error('The code must be higher than the current one ('.Settings::get('app_version_code').').');
+
+        return 1;
+    }
+
+    $path = 'app/travelwithcoen-'.$this->argument('version').'-'.Str::random(6).'.apk';
+    MediaStorage::disk()->put($path, file_get_contents($apk));
+    Settings::set([
+        'app_apk' => $path,
+        'app_version' => $this->argument('version'),
+        'app_version_code' => (int) $this->argument('code'),
+        'app_notes' => $this->option('notes'),
+    ]);
+    $this->info('Version '.$this->argument('version').' published: '.MediaStorage::url($path));
+})->purpose('Publish a new version of the Android app');

@@ -17,8 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['locale' => SetLocale::class, 'coming-soon' => ComingSoon::class]);
         $middleware->web(append: [SecurityHeaders::class]);
-        // Device ingest authenticates with a bearer token instead of a session.
-        $middleware->validateCsrfTokens(except: ['api/tracking']);
+        // Device ingest and the Android app authenticate with a bearer token instead of a session.
+        $middleware->validateCsrfTokens(except: ['api/tracking', 'api/app/*']);
         // The device time zone for the CMS is set by JavaScript (admin-drafts.js), so it is not encrypted.
         $middleware->encryptCookies(except: ['tz']);
     })

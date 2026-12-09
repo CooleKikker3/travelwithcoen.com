@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ArticleType;
+use App\Http\Controllers\Api\AppController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\CountryController;
 use App\Http\Controllers\FeedController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\RoutePlanController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StoryLinkController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Middleware\AppTokenAuth;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -73,4 +75,15 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::get('private/tracking', [TrackingController::class, 'privateIndex'])->middleware(['auth', 'can:see-live-tracking', 'throttle:120,1'])->name('tracking.private');
     Route::get('track', [TrackingController::class, 'track'])->middleware('throttle:240,1')->name('track');
     Route::post('tracking', [TrackingController::class, 'ingest'])->middleware('throttle:60,1')->name('tracking.ingest');
+
+    // Android app (mobile/): sign in once, then sync with a bearer token. Admins only.
+    Route::prefix('app')->name('app.')->group(function () {
+        Route::get('version', [AppController::class, 'version'])->middleware('throttle:60,1')->name('version');
+        Route::post('login', [AppController::class, 'login'])->middleware('throttle:10,1')->name('login');
+        Route::middleware([AppTokenAuth::class, 'throttle:120,1'])->group(function () {
+            Route::get('state', [AppController::class, 'show'])->name('state');
+            Route::post('sync', [AppController::class, 'sync'])->name('sync');
+            Route::post('logout', [AppController::class, 'logout'])->name('logout');
+        });
+    });
 });
