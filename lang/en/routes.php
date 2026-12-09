@@ -8,6 +8,7 @@ return [
     'diary' => 'diary',
     'preparation' => 'preparation',
     'about' => 'about',
+    'faq' => 'faq',
     'live' => 'live',
     'statistics' => 'statistics',
     'equipment' => 'gear',

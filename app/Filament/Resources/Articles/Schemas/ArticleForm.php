@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Articles\Schemas;
 
 use App\Enums\ArticleStatus;
 use App\Enums\ArticleType;
+use App\Filament\Blocks\CollageBlock;
 use App\Filament\Blocks\ImageBlock;
 use App\Filament\Support\CoverFocus;
 use App\Filament\Support\Options;
@@ -50,8 +51,8 @@ class ArticleForm
                                 ->maxLength(400),
                             RichEditor::make("body.{$locale}")
                                 ->label('Tekst')
-                                ->helperText('Gebruik het blok "Afbeelding met bijschrift" (werkbalk, blokken-icoon) om foto\'s in de tekst te zetten. Ze komen ook in de galerij.')
-                                ->customBlocks([ImageBlock::class])
+                                ->helperText('Foto\'s zet je in de tekst met de blokken (werkbalk, blokken-icoon): "Afbeelding met bijschrift" (vol, half of kwart breed) of "Fotocollage" (2–6 foto\'s). Ze komen ook in de galerij.')
+                                ->customBlocks([ImageBlock::class, CollageBlock::class])
                                 ->fileAttachments(false),
                         ], main: 'nl'),
                     ]),

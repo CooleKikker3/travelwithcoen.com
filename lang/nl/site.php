@@ -18,6 +18,7 @@ return [
         'about' => 'Wie is Coen en waarom loopt hij van Lisse naar Hanoi? Over het idee achter de voettocht, de planning en hoe je de reis kunt volgen.',
         'live' => 'Waar is Coen nu? De laatste bekende locatie op de voettocht naar Hanoi, op de kaart. Voor bezoekers met :days dagen vertraging.',
         'country' => ':country op de voettocht van Lisse naar Hanoi: :status. De route, de kaart en de verhalen uit dit land.',
+        'faq' => 'Antwoorden op wat mensen Coen het vaakst vragen over zijn wandeling van Lisse naar Hanoi.',
         'privacy' => 'Hoe Travel with Coen met je gegevens omgaat: welke cookies de website gebruikt, wat er met je toestemming gemeten wordt en wat je rechten zijn.',
     ],
 
@@ -27,6 +28,13 @@ return [
     ],
 
     // Privacyverklaring. CONCEPT, door Claude opgesteld op basis van wat de website technisch doet: laat Coen dit nalezen.
+    'faq' => [
+        'title' => 'Veelgestelde vragen',
+        'lead' => 'Wat mensen me het vaakst vragen over deze wandeling, met de antwoorden.',
+        'empty' => 'Hier komen binnenkort de vragen die ik het vaakst krijg.',
+        'more' => 'Staat je vraag er niet bij? Stuur me gerust een berichtje.',
+    ],
+
     'privacy' => [
         'title' => 'Privacy',
         'lead' => 'Wat deze website over je bijhoudt, waarom, en wat je zelf kunt kiezen.',
@@ -85,6 +93,7 @@ Verandert er iets aan de website waardoor deze uitleg niet meer klopt, dan pas i
         'live' => 'Live',
         'equipment' => 'Uitrusting',
         'media' => 'Galerij',
+        'faq' => 'Vragen',
     ],
 
     'home' => [
@@ -166,6 +175,8 @@ Verandert er iets aan de website waardoor deze uitleg niet meer klopt, dan pas i
         'lead' => 'Waarom van Nederland naar Hanoi lopen?',
         'body' => "Ik ben Coen, uit Lisse. Vanaf :departure loop ik van mijn voordeur naar Hanoi, Vietnam: zoveel mogelijk te voet en over land, en ik gebruik alleen vervoer als een grens, visum, veiligheid of geografie dat echt nodig maakt.\n\nHet gaat me niet om toeristische hoogtepunten. Ik zoek platteland, natuur, rustige wegen, onverharde paden en kleine dorpen. Ik kampeer veel, kook zelf en houd de reis zo goedkoop als kan zonder hem onveilig te maken.\n\nIk heb de Nijmeegse Vierdaagse gelopen en een Kennedymars van 80 km uitgelopen — en daarna van mijn knieën geleerd dat één keer ver lopen iets anders is dan dag na dag ver lopen. Daar is de voorbereiding voor.\n\nDeze website is de thuisbasis van het project: eerst de voorbereiding, dan de reis zelf, en daarna het complete archief van de tocht.",
         'uncertain' => 'Route, landen, afstanden en data zijn plannen, geen beloftes. Waar iets onzeker is, staat dat erbij.',
+        'faq_title' => 'Nog vragen?',
+        'faq_text' => 'Lees de antwoorden op wat mensen me het vaakst vragen.',
     ],
 
     'map' => [
@@ -309,6 +320,19 @@ Verandert er iets aan de website waardoor deze uitleg niet meer klopt, dan pas i
         'not_found_hand' => 'oeps, dit pad loopt dood!',
         'not_found_lead' => 'Deze pagina bestaat niet (meer). Misschien is de route veranderd, of zit er een tikfout in de link. Terug naar bekend terrein?',
         'back_home' => 'Terug naar huis',
+    ],
+
+    'countdown' => [
+        'label' => 'Aftellen',
+        'hand' => 'tot ik de deur uit loop',
+        'days' => 'dagen',
+        'hours' => 'uur',
+        'minutes' => 'minuten',
+        'seconds' => 'seconden',
+        'when' => 'Vertrek: :date, :time uur',
+        'nights' => 'nog 1 nachtje slapen!|nog :count nachtjes slapen',
+        'done' => 'Ik ben vertrokken!',
+        'done_delayed' => 'Over 1 dag zie je hier waar ik loop.|Over :count dagen zie je hier waar ik loop.',
     ],
 
     'status_block' => [

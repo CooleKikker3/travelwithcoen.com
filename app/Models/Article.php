@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ArticleStatus;
 use App\Enums\ArticleType;
+use App\Filament\Blocks\CollageBlock;
 use App\Filament\Blocks\ImageBlock;
 use App\Models\Concerns\HasCoverFocus;
 use App\Models\Concerns\HasTranslations;
@@ -123,7 +124,7 @@ class Article extends Model
         }
 
         return RichContentRenderer::make($body)
-            ->customBlocks([ImageBlock::class])
+            ->customBlocks([ImageBlock::class, CollageBlock::class])
             ->toUnsafeHtml();
     }
 

@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Country;
 use App\Models\CountryRoute;
 use App\Models\EquipmentItem;
+use App\Models\Faq;
 use App\Models\GalleryItem;
 use App\Models\JourneyEvent;
 use App\Models\Translation;
@@ -24,12 +25,12 @@ class AutoTranslation
     public const SITE_TEXT = 'site_text';
 
     /** Rich text fields (HTML with image blocks); the rest is plain text. */
-    public const HTML_FIELDS = ['body', 'story'];
+    public const HTML_FIELDS = ['body', 'story', 'answer'];
 
     private const MAX_ATTEMPTS = 5;
 
     /** Models with automatic translation (see their $autoTranslate). */
-    public const MODELS = [Article::class, EquipmentItem::class, Country::class, CountryRoute::class, JourneyEvent::class, GalleryItem::class];
+    public const MODELS = [Article::class, EquipmentItem::class, Country::class, CountryRoute::class, JourneyEvent::class, GalleryItem::class, Faq::class];
 
     public function __construct(private GoogleTranslate $google) {}
 
@@ -159,18 +160,24 @@ class AutoTranslation
 
         $texts = [$prepared];
         $refs = [];
+        // Caption and description of image blocks, and of each photo in a collage block (key "images.{n}.caption").
         foreach ($configs as $i => $config) {
-            foreach (['caption', 'alt'] as $key) {
-                if (filled($config[$key] ?? null)) {
+            $keys = ['caption', 'alt'];
+            foreach (array_keys(is_array($config['images'] ?? null) ? $config['images'] : []) as $n) {
+                $keys[] = "images.{$n}.caption";
+                $keys[] = "images.{$n}.alt";
+            }
+            foreach ($keys as $key) {
+                if (filled($value = data_get($config, $key)) && is_string($value)) {
                     $refs[] = [$i, $key];
-                    $texts[] = e($config[$key]);
+                    $texts[] = e($value);
                 }
             }
         }
 
         $out = $this->google->translate($texts);
         foreach ($refs as $j => [$i, $key]) {
-            $configs[$i][$key] = html_entity_decode($out[$j + 1], ENT_QUOTES | ENT_HTML5);
+            data_set($configs[$i], $key, html_entity_decode($out[$j + 1], ENT_QUOTES | ENT_HTML5));
         }
 
         $html = preg_replace_callback('/\sdata-n="(\d+)"/', fn (array $m) => ' data-config="'.e(json_encode($configs[(int) $m[1]] ?? [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)).'"', $out[0]);

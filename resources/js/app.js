@@ -1,6 +1,15 @@
 //
 // Leaflet (~150 kB) only on pages that have a map.
-if (document.querySelector('[data-route-map]')) import('./map');
+// Leaflet only on pages with a map, and only once a map is (almost) on screen: the home map sits far down the page.
+const routeMaps = document.querySelectorAll('[data-route-map]');
+if (routeMaps.length) {
+    const mapLoader = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        mapLoader.disconnect();
+        import('./map');
+    }, { rootMargin: '600px 0px' });
+    routeMaps.forEach((el) => mapLoader.observe(el));
+}
 import './wall';
 
 
@@ -104,4 +113,34 @@ if (analyticsId) {
         }
     });
     document.querySelector('[data-cookie-settings]')?.addEventListener('click', () => { if (banner) banner.hidden = false; });
+}
+
+// Countdown to departure (home page): the server renders the starting values, this keeps them ticking.
+const countdown = document.querySelector('[data-countdown]');
+if (countdown) {
+    const target = new Date(countdown.dataset.countdown).getTime();
+    const parts = Object.fromEntries([...countdown.querySelectorAll('[data-countdown-part]')].map((el) => [el.dataset.countdownPart, el]));
+    const set = (unit, value) => {
+        const el = parts[unit];
+        const text = unit === 'days' ? String(value) : String(value).padStart(2, '0');
+        if (!el || el.textContent === text) return;
+        el.textContent = text;
+        el.classList.remove('is-flipping');
+        void el.offsetWidth; // restart the flip
+        el.classList.add('is-flipping');
+    };
+    const tick = () => {
+        const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
+        set('days', Math.floor(left / 86400));
+        set('hours', Math.floor((left % 86400) / 3600));
+        set('minutes', Math.floor((left % 3600) / 60));
+        set('seconds', left % 60);
+        if (left === 0) {
+            countdown.querySelector('[data-countdown-running]').hidden = true;
+            countdown.querySelector('[data-countdown-done]').hidden = false;
+            return;
+        }
+        setTimeout(tick, 1000 - (Date.now() % 1000));
+    };
+    tick();
 }

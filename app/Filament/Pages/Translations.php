@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Blocks\CollageBlock;
 use App\Filament\Blocks\ImageBlock;
 use App\Models\Translation;
 use App\Services\AutoTranslation;
@@ -83,11 +84,11 @@ class Translations extends Page
                     ->schema($rows->map(fn (Translation $t) => Grid::make(['default' => 1, 'lg' => 2])->schema([
                         TextEntry::make("nl_{$t->id}")->label('Nederlands · '.$t->fieldLabel())
                             ->state(new HtmlString($t->isHtml()
-                                ? RichContentRenderer::make($t->source)->customBlocks([ImageBlock::class])->toUnsafeHtml()
+                                ? RichContentRenderer::make($t->source)->customBlocks([ImageBlock::class, CollageBlock::class])->toUnsafeHtml()
                                 : nl2br(e($t->source))))
                             ->extraAttributes(['class' => 'prose dark:prose-invert max-w-none']),
                         $t->isHtml()
-                            ? RichEditor::make("t{$t->id}")->label('Engels')->customBlocks([ImageBlock::class])->fileAttachments(false)
+                            ? RichEditor::make("t{$t->id}")->label('Engels')->customBlocks([ImageBlock::class, CollageBlock::class])->fileAttachments(false)
                             : Textarea::make("t{$t->id}")->label('Engels')->autosize(),
                     ]))->all());
             })->values()->all());

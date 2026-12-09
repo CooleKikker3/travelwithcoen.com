@@ -14,6 +14,17 @@
                 @endforeach
             </div>
             <p class="mt-8 rounded-2xl bg-sand-100 p-5 text-sm text-bark-700">{{ __('site.about.uncertain') }}</p>
+            @if (\App\Models\Faq::public()->exists())
+                {{-- To the FAQ: a note with a question mark, like the rest of the journal. --}}
+                <a href="{{ lroute('faq') }}" class="group mt-8 flex items-center gap-4 rounded-2xl bg-white p-5 shadow-lg shadow-forest-900/5 ring-1 ring-sage-200 transition hover:-rotate-1 hover:ring-olive-300" data-reveal>
+                    <span class="grid size-12 shrink-0 -rotate-6 place-items-center rounded-full bg-fern-300 font-display text-2xl font-extrabold text-forest-950 transition group-hover:rotate-6" aria-hidden="true">?</span>
+                    <span class="flex-1">
+                        <span class="block font-display text-xl font-bold text-forest-900">{{ __('site.about.faq_title') }}</span>
+                        <span class="block text-forest-800">{{ __('site.about.faq_text') }}</span>
+                    </span>
+                    <x-icons.arrow class="shrink-0 text-moss-600 transition group-hover:translate-x-1" />
+                </a>
+            @endif
             @if (\App\Support\Settings::socialLinks())
                 <div class="mt-8 flex flex-wrap items-center gap-4">
                     <p class="-rotate-2 font-hand text-3xl text-moss-600">{{ __('site.social.title') }}</p>

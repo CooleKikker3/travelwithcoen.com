@@ -42,6 +42,7 @@ $publicRoutes = fn (string $locale) => function () use ($locale) {
     Route::get($segment('preparation').'/{slug}', [ArticleController::class, 'show'])->defaults('type', ArticleType::Preparation->value)->name('preparation.show');
 
     Route::view($segment('privacy'), 'pages.privacy')->name('privacy');
+    Route::get($segment('faq'), [PageController::class, 'faq'])->name('faq');
     // RSS feed of the latest stories, per language.
     Route::get($segment('feed'), FeedController::class)->name('feed');
 

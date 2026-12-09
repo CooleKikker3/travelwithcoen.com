@@ -6,8 +6,11 @@ use App\Support\MediaStorage;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor\RichContentCustomBlock;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -16,6 +19,11 @@ use Filament\Support\Icons\Heroicon;
  */
 class ImageBlock extends RichContentCustomBlock
 {
+    /** How wide the image is in the text; half and quarter can float left/right with the text beside them. */
+    public const SIZES = ['full' => 'Volle breedte', 'half' => 'Half breed', 'quarter' => 'Kwart breed'];
+
+    public const ALIGNS = ['left' => 'Links', 'right' => 'Rechts', 'center' => 'Midden (geen tekst ernaast)'];
+
     public static function getId(): string
     {
         return 'image';
@@ -55,6 +63,19 @@ class ImageBlock extends RichContentCustomBlock
                 TextInput::make('alt')
                     ->label('Beschrijving voor schermlezers (optioneel)')
                     ->maxLength(300),
+                Grid::make(2)->schema([
+                    Select::make('size')->label('Breedte')
+                        ->options(self::SIZES)
+                        ->default('full')
+                        ->selectablePlaceholder(false)
+                        ->live(),
+                    Select::make('align')->label('Plaats')
+                        ->options(self::ALIGNS)
+                        ->default('left')
+                        ->selectablePlaceholder(false)
+                        ->helperText('Links of rechts: de tekst loopt ernaast door.')
+                        ->visible(fn (Get $get) => ($get('size') ?? 'full') !== 'full'),
+                ]),
                 Toggle::make('sensitive')
                     ->label('Gevoelige inhoud')
                     ->helperText('Bijv. een blessure: vervaagd met een waarschuwing tot de lezer hem wil zien.'),
@@ -74,7 +95,10 @@ class ImageBlock extends RichContentCustomBlock
 
     public static function getPreviewLabel(array $config): string
     {
-        return (empty($config['sensitive']) ? 'Image' : 'Image (sensitive)').(filled($config['caption'] ?? null) ? ': '.$config['caption'] : '');
+        $size = $config['size'] ?? 'full';
+        $where = $size === 'full' ? '' : ' ('.mb_strtolower(self::SIZES[$size] ?? $size).', '.mb_strtolower(self::ALIGNS[$config['align'] ?? 'left'] ?? '').')';
+
+        return (empty($config['sensitive']) ? 'Afbeelding' : 'Afbeelding (gevoelig)').$where.(filled($config['caption'] ?? null) ? ': '.$config['caption'] : '');
     }
 
     public static function toPreviewHtml(array $config): ?string
@@ -106,6 +130,8 @@ class ImageBlock extends RichContentCustomBlock
             'caption' => $config['caption'] ?? null,
             'alt' => $config['alt'] ?? $config['caption'] ?? '',
             'imageStyle' => $imageStyle,
+            'size' => array_key_exists($config['size'] ?? '', self::SIZES) ? $config['size'] : 'full',
+            'align' => array_key_exists($config['align'] ?? '', self::ALIGNS) ? $config['align'] : 'left',
             // Blurred in the editor preview too, so it is clear which images carry a warning.
             'sensitive' => ! empty($config['sensitive']),
         ])->render();

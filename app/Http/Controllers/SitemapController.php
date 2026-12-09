@@ -17,7 +17,7 @@ class SitemapController extends Controller
         $latestStory = Article::published()->max('updated_at');
         $pages = [];
 
-        foreach (['home', 'journey', 'live', 'stories', 'equipment', 'gallery', 'about', 'privacy'] as $name) {
+        foreach (['home', 'journey', 'live', 'stories', 'equipment', 'gallery', 'about', 'faq', 'privacy'] as $name) {
             $pages[] = [
                 'urls' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => lroute($name, [], $locale)])->all(),
                 'lastmod' => in_array($name, ['home', 'journey']) && $latestStory ? Carbon::parse($latestStory) : null,

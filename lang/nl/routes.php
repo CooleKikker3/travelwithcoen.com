@@ -8,6 +8,7 @@ return [
     'diary' => 'dagboek',
     'preparation' => 'voorbereiding',
     'about' => 'over',
+    'faq' => 'veelgestelde-vragen',
     'live' => 'live',
     'statistics' => 'statistieken',
     'equipment' => 'uitrusting',

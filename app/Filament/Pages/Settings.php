@@ -6,11 +6,11 @@ use App\Services\ImageProcessor;
 use App\Support\MediaStorage;
 use App\Support\Settings as SiteSettings;
 use BackedEnum;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
-use App\Http\Middleware\ComingSoon;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -50,6 +50,13 @@ class Settings extends Page
                         ->label('Website is open'),
                 ]),
                 Section::make('Homepagina')->schema([
+                    DateTimePicker::make('departure_at')
+                        ->label('Vertrekmoment')
+                        ->helperText('Nederlandse tijd. De homepagina telt hiernaartoe af, tot je eerste reisdag zichtbaar is. Leeg = geen aftelklok.')
+                        ->timezone('Europe/Amsterdam')
+                        ->seconds(false)
+                        ->native(false)
+                        ->displayFormat('l j F Y, H:i'),
                     FileUpload::make('home_image')
                         ->label('Hoofdfoto')
                         ->helperText('Grote foto bovenaan de homepagina. Liggend werkt het best.')

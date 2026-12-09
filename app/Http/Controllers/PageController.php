@@ -4,12 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Enums\EquipmentCategory;
 use App\Models\EquipmentItem;
+use App\Models\Faq;
 use App\Models\GalleryItem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class PageController extends Controller
 {
+    /** Frequently asked questions (CMS: "Veelgestelde vragen"). */
+    public function faq(): View
+    {
+        return view('pages.faq', ['faqs' => Faq::public()->get()]);
+    }
+
     public function equipment(): View
     {
         $items = EquipmentItem::public()->get();

@@ -1,10 +1,21 @@
 <?php
 
 use App\Models\Article;
+use App\Models\CountryRoute;
+use App\Models\EquipmentItem;
+use App\Models\Faq;
 use App\Models\GalleryItem;
+use App\Models\TrackingPoint;
+use App\Services\AutoTranslation;
+use App\Services\GarminMapShare;
+use App\Services\TrackingRecorder;
 use App\Services\YouTubeSync;
+use App\Support\CountryLocator;
 use App\Support\MediaStorage;
 use App\Support\Settings;
+use App\Support\TestData;
+use App\Support\WalkedTrack;
+use Aws\S3\Exception\S3Exception;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
@@ -65,10 +76,10 @@ Artisan::command('media:cors {origins?* : Extra allowed origins, e.g. https://tr
 
     try {
         $disk->getClient()->putBucketCors([
-        'Bucket' => config('filesystems.disks.r2.bucket'),
+            'Bucket' => config('filesystems.disks.r2.bucket'),
             'CORSConfiguration' => ['CORSRules' => [$rule]],
         ]);
-    } catch (\Aws\S3\Exception\S3Exception $e) {
+    } catch (S3Exception $e) {
         // The usual R2 token (Object Read & Write) may not change bucket settings: set it in the dashboard.
         $this->warn('Not allowed with this R2 token ('.$e->getAwsErrorCode().'). In Cloudflare: R2 > bucket > Settings > CORS policy, paste:');
 
@@ -86,16 +97,16 @@ Artisan::command('media:prune {--dry-run : Only list what would be deleted} {--d
     $used = collect([
         ...GalleryItem::whereNotNull('path')->pluck('path'),
         ...Article::whereNotNull('cover_image')->pluck('cover_image'),
-        ...\App\Models\EquipmentItem::whereNotNull('cover_image')->pluck('cover_image'),
+        ...EquipmentItem::whereNotNull('cover_image')->pluck('cover_image'),
         Settings::get('home_image'),
         Settings::get('about_image'),
         Settings::get('gear_image'),
         ...array_values(Settings::get('home_image_variants') ?? []),
     ])->filter()->flip();
     // Images placed in article text are referenced inside the (JSON) body.
-    $bodies = Article::pluck('body')->merge(\App\Models\EquipmentItem::pluck('body'))->map(fn ($body) => json_encode($body, JSON_UNESCAPED_SLASHES))->join("\n");
+    $bodies = Article::pluck('body')->merge(EquipmentItem::pluck('body'))->merge(Faq::pluck('answer'))->map(fn ($body) => json_encode($body, JSON_UNESCAPED_SLASHES))->join("\n");
 
-    $orphans = collect(['articles/images', 'articles/covers', 'equipment/covers', 'equipment/images', 'gallery', 'site'])
+    $orphans = collect(['articles/images', 'articles/covers', 'equipment/covers', 'equipment/images', 'faq/images', 'gallery', 'site'])
         ->flatMap(fn ($directory) => $disk->allFiles($directory))
         ->reject(fn ($path) => $used->has($path) || str_contains($bodies, $path))
         ->filter(fn ($path) => $disk->lastModified($path) < $cutoff)
@@ -115,19 +126,19 @@ Schedule::command('media:prune')->weeklyOn(1, '04:00')->withoutOverlapping();
 
 // Assign every route point and GPS point to the country it lies in (CountryLocator); run after adding a country.
 Artisan::command('geo:countries', function () {
-    $locator = app(\App\Support\CountryLocator::class);
+    $locator = app(CountryLocator::class);
 
-    \App\Models\CountryRoute::withoutGlobalScope(\App\Models\CountryRoute::PUBLISHED)->with('points')->get()->each(fn ($route) => $route->replacePoints(
+    CountryRoute::withoutGlobalScope(CountryRoute::PUBLISHED)->with('points')->get()->each(fn ($route) => $route->replacePoints(
         $route->points->map(fn ($p) => ['lat' => (float) $p->latitude, 'lng' => (float) $p->longitude, 'ele' => $p->elevation, 'time' => $p->recorded_at])->all()
     ));
 
-    $points = \App\Models\TrackingPoint::orderBy('recorded_at')->get(['id', 'latitude', 'longitude', 'country_id']);
+    $points = TrackingPoint::orderBy('recorded_at')->get(['id', 'latitude', 'longitude', 'country_id']);
     $countries = $locator->locateAll($points->map(fn ($p) => [(float) $p->latitude, (float) $p->longitude])->all(), $points->first()?->country_id);
-    $points->each(fn ($p, $i) => $p->country_id === $countries[$i] ?: \App\Models\TrackingPoint::whereKey($p->id)->update(['country_id' => $countries[$i]]));
-    app(\App\Services\TrackingRecorder::class)->updateCurrentCountry();
-    \App\Support\WalkedTrack::rebuildAll(); // their countries may have changed
+    $points->each(fn ($p, $i) => $p->country_id === $countries[$i] ?: TrackingPoint::whereKey($p->id)->update(['country_id' => $countries[$i]]));
+    app(TrackingRecorder::class)->updateCurrentCountry();
+    WalkedTrack::rebuildAll(); // their countries may have changed
 
-    $this->info(\App\Models\CountryRoute::count().' route pieces and '.$points->count().' GPS points assigned to countries.');
+    $this->info(CountryRoute::count().' route pieces and '.$points->count().' GPS points assigned to countries.');
 })->purpose('Assign route and GPS points to the country they lie in');
 Schedule::command('geo:countries')->weeklyOn(1, '04:30')->withoutOverlapping();
 
@@ -141,7 +152,7 @@ Artisan::command('media:cache-headers', function () {
     $bucket = config('filesystems.disks.r2.bucket');
     $fixed = 0;
 
-    foreach (['articles/images', 'articles/covers', 'equipment/covers', 'equipment/images', 'gallery', 'site'] as $directory) {
+    foreach (['articles/images', 'articles/covers', 'equipment/covers', 'equipment/images', 'faq/images', 'gallery', 'site'] as $directory) {
         foreach ($disk->allFiles($directory) as $path) {
             $head = $client->headObject(['Bucket' => $bucket, 'Key' => $path]);
             if (str_contains((string) ($head['CacheControl'] ?? ''), 'max-age')) {
@@ -168,17 +179,17 @@ Artisan::command('garmin:sync', function () {
     if (blank(config('travel.garmin.mapshare_url'))) {
         return $this->warn('No GARMIN_MAPSHARE_URL set.');
     }
-    $this->info(app(\App\Services\GarminMapShare::class)->sync().' new position(s) from Garmin.');
+    $this->info(app(GarminMapShare::class)->sync().' new position(s) from Garmin.');
 })->purpose('Fetch new Garmin inReach positions from MapShare');
 Schedule::command('garmin:sync')->everyTenMinutes()->withoutOverlapping();
 
 // Dutch texts → English suggestions, to check on the "Vertalingen" page (App\Services\AutoTranslation).
 Artisan::command('translations:run', function () {
-    $this->info(app(\App\Services\AutoTranslation::class)->run().' texts translated.');
+    $this->info(app(AutoTranslation::class)->run().' texts translated.');
 })->purpose('Translate the queued Dutch texts to English (to be checked in the admin)');
 
 Artisan::command('translations:queue-missing', function () {
-    $this->info(app(\App\Services\AutoTranslation::class)->queueMissing().' texts queued for translation.');
+    $this->info(app(AutoTranslation::class)->queueMissing().' texts queued for translation.');
 })->purpose('Queue all Dutch texts that have no English yet');
 
 Schedule::command('translations:run')->everyMinute()->withoutOverlapping();
@@ -188,16 +199,16 @@ Artisan::command('testdata:add {days=60 : Number of journey days} {--interval=10
     if (app()->isProduction() && ! $this->confirm('This is the live site. Add test data anyway?')) {
         return;
     }
-    ['days' => $days, 'points' => $points] = app(\App\Support\TestData::class)->add((int) $this->argument('days'), max(0.1, (float) $this->option('interval')));
+    ['days' => $days, 'points' => $points] = app(TestData::class)->add((int) $this->argument('days'), max(0.1, (float) $this->option('interval')));
     $this->info("{$days} test days with {$points} GPS points added. Remove with: php artisan testdata:remove");
 })->purpose('Add test journey days with GPS points (Lisse → Istanbul)');
 
 Artisan::command('testdata:remove', function () {
-    ['days' => $days, 'points' => $points] = app(\App\Support\TestData::class)->remove();
+    ['days' => $days, 'points' => $points] = app(TestData::class)->remove();
     $this->info("{$days} test days and {$points} GPS points removed.");
 })->purpose('Remove all test journey days and GPS points');
 
 // The walked route by level of detail (walked_lines) is kept up to date automatically; this rebuilds it all.
 Artisan::command('track:rebuild', function () {
-    $this->info(\App\Support\WalkedTrack::rebuildAll().' day(s) of walked route rebuilt.');
+    $this->info(WalkedTrack::rebuildAll().' day(s) of walked route rebuilt.');
 })->purpose('Rebuild the stored walked route (all levels of detail)');

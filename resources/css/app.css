@@ -586,3 +586,124 @@ main:has(> .blend-footer:last-child) ~ footer { margin-top: -80px; position: rel
 
 /* Map canvas: the colour of the oceans on the satellite tiles instead of Leaflet's grey while tiles load. */
 [data-map-canvas].leaflet-container { background: #0b1a2e; }
+
+/*
+ * Countdown to departure (x-countdown on the home page): tear-off calendar pages whose number flips
+ * when it changes (app.js adds .is-flipping), a turning hourglass and a dotted trail to Hanoi.
+ */
+.countdown__page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.1rem .25rem .55rem;
+    border-radius: .9rem;
+    background: var(--color-sand-100);
+    box-shadow: 0 2px 0 var(--color-olive-300), 0 8px 18px -10px rgb(26 46 30 / .45);
+    transform: rotate(var(--tilt, 0deg));
+    perspective: 400px;
+}
+/* Two binder rings at the top of each page. */
+.countdown__page::before {
+    content: '';
+    position: absolute;
+    top: .35rem;
+    left: 50%;
+    width: 46%;
+    height: .45rem;
+    transform: translateX(-50%);
+    background: radial-gradient(circle, var(--color-bark-700) 0 .2rem, transparent .22rem) 0 50% / 50% 100% repeat-x;
+    opacity: .7;
+}
+.countdown__number {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(1.9rem, 7vw, 3.4rem);
+    line-height: 1;
+    color: var(--color-forest-900);
+    font-variant-numeric: tabular-nums;
+    transform-origin: 50% 0;
+}
+.countdown__number.is-flipping { animation: page-flip .45s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes page-flip { from { transform: rotateX(-80deg); opacity: .2; } }
+.countdown__glass { animation: hourglass 6s ease-in-out infinite; }
+@keyframes hourglass { 0%, 80% { transform: rotate(0); } 95%, 100% { transform: rotate(180deg); } }
+.countdown__trail::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 .45rem 0;
+    border-bottom: 3px dotted var(--color-olive-500);
+}
+/* A small flag waiting in Hanoi. */
+.countdown__trail::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: .45rem;
+    width: .7rem;
+    height: 1.2rem;
+    border-left: 2px solid var(--color-forest-900);
+    background: linear-gradient(var(--color-bark-700), var(--color-bark-700)) 2px 0 / .6rem .45rem no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+    .countdown__number.is-flipping, .countdown__glass { animation: none; }
+}
+
+/* FAQ (pages/faq.blade.php): the plus turns into a cross when a question is open. */
+.faq summary::-webkit-details-marker { display: none; }
+.faq__toggle { transition: transform .3s cubic-bezier(.2, .9, .3, 1.6), background-color .2s; }
+.faq[open] .faq__toggle { transform: rotate(45deg); background: var(--color-fern-300); }
+.faq summary:hover .faq__toggle { background: var(--color-fern-300); }
+
+/*
+ * Images in stories: half/quarter width floating beside the text (ImageBlock "Breedte"/"Plaats") and
+ * collages of several photos (CollageBlock: side by side, one big + the rest, or polaroids).
+ */
+.prose::after { content: ''; display: table; clear: both; }
+.prose .article-image--center { margin-inline: auto; }
+.prose .article-image--half.article-image--center { width: 60%; }
+.prose .article-image--quarter { width: 45%; }
+.prose .article-image--quarter.article-image--left, .prose .article-image--half.article-image--left { float: left; margin: .35em 1.5em 1em 0; }
+.prose .article-image--quarter.article-image--right, .prose .article-image--half.article-image--right { float: right; margin: .35em 0 1em 1.5em; }
+.prose .article-image--half.article-image--left, .prose .article-image--half.article-image--right { float: none; margin: 1.5em 0; }
+@media (min-width: 640px) {
+    .prose .article-image--half { width: 50%; }
+    .prose .article-image--half.article-image--left { float: left; margin: .35em 1.75em 1em 0; }
+    .prose .article-image--half.article-image--right { float: right; margin: .35em 0 1em 1.75em; }
+    .prose .article-image--quarter { width: 28%; }
+    .prose .article-image--quarter.article-image--center { width: 35%; }
+}
+.prose .article-image--half figcaption, .prose .article-image--quarter figcaption { font-size: .85em; }
+
+.article-collage { margin-block: 2em; clear: both; }
+.article-collage__grid { display: grid; gap: .6rem; }
+.article-collage img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; border-radius: .75rem; }
+.article-collage__item { margin: 0; display: flex; flex-direction: column; min-height: 0; }
+.article-collage__item > div { flex: 1; min-height: 0; border-radius: .75rem; }
+.article-collage__item figcaption { margin-top: .3rem; font-size: .8em; line-height: 1.35; }
+.article-collage__caption { margin-top: .6rem; text-align: center; }
+/* Side by side: one row on wide screens (2–3 per row on a phone). */
+.article-collage--row .article-collage__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.article-collage--row .article-collage__item > div { aspect-ratio: 4 / 5; }
+@media (min-width: 640px) {
+    .article-collage--row .article-collage__grid { grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+    .article-collage--row .article-collage__grid { grid-template-columns: repeat(min(var(--n), 4), minmax(0, 1fr)); }
+}
+/* Collage: the first photo big on the left, the others stacked beside it. */
+.article-collage--mosaic .article-collage__grid { grid-template-columns: 2fr 1fr; grid-auto-rows: minmax(0, 1fr); aspect-ratio: 4 / 3; }
+.article-collage--mosaic .article-collage__item:first-child { grid-row: span calc(var(--n) - 1); }
+.article-collage--mosaic .article-collage__item:nth-child(n + 2) figcaption { display: none; }
+.article-collage--mosaic .article-collage__item:first-child figcaption { position: absolute; }
+.article-collage--mosaic .article-collage__item { position: relative; }
+.article-collage--mosaic .article-collage__item:first-child figcaption { inset: auto .5rem .5rem .5rem; margin: 0; padding: .25rem .6rem; border-radius: .5rem; background: rgb(255 255 255 / .85); color: var(--color-forest-900); }
+/* Polaroids: white prints with tape, slightly tilted, in a loose row. */
+.article-collage--polaroids .article-collage__grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.75rem 1.25rem; padding-top: .75rem; }
+.article-collage--polaroids .article-collage__item { width: min(100%, 15rem); padding: .6rem .6rem .4rem; background: #fff; border-radius: .25rem; box-shadow: 0 10px 25px -12px rgb(20 42 28 / .45); }
+.article-collage--polaroids .article-collage__item > div { aspect-ratio: 1; border-radius: .15rem; }
+.article-collage--polaroids img { border-radius: .15rem; }
+.article-collage--polaroids .article-collage__item figcaption { margin-top: .4rem; font-family: var(--font-hand); font-size: 1.35rem; line-height: 1.1; text-align: center; color: var(--color-forest-800); }
+@media (min-width: 640px) {
+    .article-collage--polaroids .article-collage__item { width: calc((100% - 2.5rem) / min(var(--n), 3)); max-width: 17rem; }
+}

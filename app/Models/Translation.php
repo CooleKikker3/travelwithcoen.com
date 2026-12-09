@@ -18,12 +18,13 @@ class Translation extends Model
         CountryRoute::class => 'Routestuk',
         JourneyEvent::class => 'Gebeurtenis',
         GalleryItem::class => 'Galerij',
+        Faq::class => 'Veelgestelde vraag',
         AutoTranslation::SITE_TEXT => 'Websitetekst',
     ];
 
     private const FIELDS = [
         'title' => 'Titel', 'name' => 'Naam', 'excerpt' => 'Samenvatting', 'body' => 'Tekst', 'intro' => 'Intro',
-        'story' => 'Verhaal', 'description' => 'Beschrijving', 'caption' => 'Bijschrift',
+        'story' => 'Verhaal', 'description' => 'Beschrijving', 'caption' => 'Bijschrift', 'question' => 'Vraag', 'answer' => 'Antwoord',
     ];
 
     /** The translated model (also concepts and hidden items), or null for a website text. */

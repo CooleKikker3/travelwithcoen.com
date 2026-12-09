@@ -57,6 +57,8 @@
         </div>
     </section>
 
+    {{-- Before the walk: the countdown; once a journey day is visible: where Coen is now. --}}
+    <x-countdown class="-mt-20 sm:-mt-24" />
     <x-journey-status class="-mt-20 sm:-mt-24" />
 
     {{-- The rough plan: a sand-coloured "map page" with passport stamps; deliberately static text, not route data. --}}

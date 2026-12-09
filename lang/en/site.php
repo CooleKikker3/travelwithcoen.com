@@ -18,6 +18,7 @@ return [
         'about' => 'Who is Coen and why walk from Lisse to Hanoi? About the idea behind the journey, the planning and how you can follow along.',
         'live' => 'Where is Coen now? His last known location on the walk to Hanoi, on the map. For visitors it is shown :days days later.',
         'country' => ':country on the walk from Lisse to Hanoi: :status. The route, the map and the stories from this country.',
+        'faq' => 'Answers to what people ask Coen most about his walk from Lisse to Hanoi.',
         'privacy' => 'How Travel with Coen handles your data: which cookies the website uses, what is measured with your permission and what your rights are.',
     ],
 
@@ -27,6 +28,13 @@ return [
     ],
 
     // Privacy statement. DRAFT, written by Claude from what the website does technically: to be checked by Coen.
+    'faq' => [
+        'title' => 'Frequently asked questions',
+        'lead' => 'What people ask me most about this walk, with the answers.',
+        'empty' => 'The questions I get asked most will appear here soon.',
+        'more' => 'Is your question not here? Feel free to send me a message.',
+    ],
+
     'privacy' => [
         'title' => 'Privacy',
         'lead' => 'What this website keeps about you, why, and what you can choose yourself.',
@@ -85,6 +93,7 @@ If something about the website changes so that this explanation is no longer rig
         'live' => 'Live',
         'equipment' => 'Gear',
         'media' => 'Gallery',
+        'faq' => 'FAQ',
     ],
 
     'home' => [
@@ -166,6 +175,8 @@ If something about the website changes so that this explanation is no longer rig
         'lead' => 'Why walk from the Netherlands to Hanoi?',
         'body' => "I’m Coen, from Lisse in the Netherlands. From :departure I walk from my front door to Hanoi, Vietnam: as much as possible on foot and over land, using transport only when a border, visa, safety or geography really requires it.\n\nIt isn’t about ticking off tourist sights. I want countryside, nature, quiet roads, dirt tracks and small villages. I camp a lot, cook for myself and keep the trip as cheap as it can be without making it unsafe.\n\nI’ve walked the Nijmegen Four Days Marches and finished an 80 km Kennedymars — and learned from my knees afterwards that walking far is one thing, and walking far day after day is another. That’s what the preparation is for.\n\nThis website is the home of the project: preparation first, then the journey itself, and afterwards the complete archive of the walk.",
         'uncertain' => 'Route, countries, distances and dates are plans, not promises. Where something is uncertain, this site says so.',
+        'faq_title' => 'Any questions?',
+        'faq_text' => 'Read the answers to what people ask me most.',
     ],
 
     'map' => [
@@ -309,6 +320,19 @@ If something about the website changes so that this explanation is no longer rig
         'not_found_hand' => 'oops, this path leads nowhere!',
         'not_found_lead' => 'This page does not exist (any more). Maybe the route changed, or the link has a typo. Back to familiar ground?',
         'back_home' => 'Back home',
+    ],
+
+    'countdown' => [
+        'label' => 'Countdown',
+        'hand' => 'until I walk out the door',
+        'days' => 'days',
+        'hours' => 'hours',
+        'minutes' => 'minutes',
+        'seconds' => 'seconds',
+        'when' => 'Departure: :date, :time (Dutch time)',
+        'nights' => 'just 1 more night at home!|:count more nights at home',
+        'done' => 'I have set off!',
+        'done_delayed' => 'In 1 day you will see here where I am walking.|In :count days you will see here where I am walking.',
     ],
 
     'status_block' => [

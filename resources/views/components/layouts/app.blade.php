@@ -163,7 +163,7 @@
 
             <nav aria-label="Footer">
                 <ul class="grid grid-cols-2 gap-x-6 gap-y-2 font-bold">
-                    @foreach ($nav as $name => $label)
+                    @foreach ($nav + ['faq' => __('site.nav.faq')] as $name => $label)
                         <li><a href="{{ lroute($name) }}" class="inline-block transition hover:translate-x-1 hover:text-white">{{ $label }}</a></li>
                     @endforeach
                 </ul>
