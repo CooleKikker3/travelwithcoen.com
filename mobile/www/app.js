@@ -693,6 +693,7 @@ function editorView() {
             <button class="icon-btn" data-ed="back" aria-label="Terug">${icon('back')}</button>
             <span class="grow">${isNew ? 'Nieuw verhaal' : 'Verhaal'}</span>
             ${s.local ? `<button class="icon-btn" data-ed="discard" aria-label="Weggooien">${icon('trash')}</button>` : ''}
+            ${!isNew && s.preview_url ? `<a class="icon-btn" href="${esc(s.preview_url)}" target="_blank" aria-label="Voorbeeld op de website">${icon('eye')}</a>` : ''}
             ${!isNew && s.insta_url ? `<a class="icon-btn" href="${esc(s.insta_url)}" target="_blank" aria-label="Insta-story maken">${icon('share')}</a>` : ''}
             <button class="btn small go" data-ed="save">${icon('check')} Bewaren</button>
         </div>

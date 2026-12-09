@@ -15,6 +15,9 @@ class EditArticle extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('preview')->label('Voorbeeld')->icon('heroicon-o-eye')->color('gray')
+                ->tooltip('Bekijk het verhaal zoals bezoekers het zien, ook als concept')
+                ->url(fn () => $this->record->previewUrl(), shouldOpenInNewTab: true),
             Action::make('story')->label('Insta-story')->icon('heroicon-o-camera')->color('gray')
                 ->url(fn () => InstaStory::getUrl(['article' => $this->record->id])),
             DeleteAction::make(),

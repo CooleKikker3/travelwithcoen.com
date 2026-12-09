@@ -171,6 +171,7 @@ Verandert er iets aan de website waardoor deze uitleg niet meer klopt, dan pas i
         'views' => ':count keer gelezen|:count keer gelezen',
         'photos' => ":count foto|:count foto's",
         'day' => ':day van de reis',
+        'preview' => 'Voorbeeld: zo zien bezoekers dit verhaal zodra het gepubliceerd is. Deze link werkt 7 dagen.',
     ],
 
     'preparation' => [

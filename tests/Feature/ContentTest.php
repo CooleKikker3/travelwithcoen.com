@@ -180,4 +180,22 @@ class ContentTest extends TestCase
             $this->get("/admin/{$resource}/create")->assertOk();
         }
     }
+
+    public function test_draft_articles_have_a_signed_preview_link(): void
+    {
+        $article = \App\Models\Article::create([
+            'type' => \App\Enums\ArticleType::Diary, 'title' => ['nl' => 'Nog geheim'], 'body' => ['nl' => '<p>Bijna klaar.</p>'],
+            'status' => \App\Enums\ArticleStatus::Draft,
+        ]);
+
+        $this->get($article->url('nl'))->assertNotFound();
+        $this->get($article->previewUrl())->assertOk()->assertSee('Nog geheim')->assertSee('Bijna klaar.')
+            ->assertSee('Voorbeeld: zo zien bezoekers')->assertSee('noindex', false);
+        $this->get($article->previewUrl('en'))->assertOk()->assertSee('You are reading the Dutch version');
+        $this->get('/preview/'.$article->id.'/nl')->assertForbidden();
+        $this->assertSame(0, $article->fresh()->views);
+
+        $this->actingAs(User::factory()->create(['role' => Role::Admin]));
+        $this->get("/admin/articles/{$article->id}/edit")->assertOk()->assertSee('Voorbeeld');
+    }
 }

@@ -171,6 +171,7 @@ If something about the website changes so that this explanation is no longer rig
         'views' => 'read :count time|read :count times',
         'photos' => ':count photo|:count photos',
         'day' => ':day of the walk',
+        'preview' => 'Preview: this is how visitors will see this story once it is published. This link works for 7 days.',
     ],
 
     'preparation' => [

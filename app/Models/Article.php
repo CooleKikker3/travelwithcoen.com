@@ -113,6 +113,12 @@ class Article extends Model
         return lroute("{$this->type->routePrefix()}.show", $this->translate('slug', $locale), $locale);
     }
 
+    /** Signed link (7 days) that shows this article, also as a draft, the way visitors will see it. Dutch by default. */
+    public function previewUrl(string $locale = 'nl'): string
+    {
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute('article.preview', now()->addDays(7), ['article' => $this->id, 'locale' => $locale]);
+    }
+
     /** Body HTML with image blocks rendered. HTML comes from the admin-only editor. */
     public function bodyHtml(?string $locale = null): string
     {

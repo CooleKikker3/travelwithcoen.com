@@ -38,7 +38,11 @@
     :published="$article->published_at"
     :modified="$article->updated_at"
     :json-ld="$jsonLd"
+    :noindex="$preview ?? false"
 >
+    @if ($preview ?? false)
+        <p class="bg-sand-100 px-4 py-2 text-center text-sm font-semibold text-bark-700">{{ __('site.articles.preview') }}</p>
+    @endif
     <article>
         <header class="wave-bottom relative isolate overflow-hidden bg-forest-800 text-sage-100">
             @if ($article->coverUrl())

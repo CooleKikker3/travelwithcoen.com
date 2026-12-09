@@ -352,6 +352,7 @@ class AppController extends Controller
                     'blocks' => StoryBlocks::fromHtml($article->translate('body', 'nl')),
                     'url' => $article->status === ArticleStatus::Published ? $article->url('nl') : null,
                     'insta_url' => url('/admin/insta-story?article='.$article->id),
+                    'preview_url' => $article->previewUrl(),
                     'updated_at' => $article->updated_at->toIso8601String(),
                 ])->values(),
             'countries' => Country::orderBy('sort_order')->get()

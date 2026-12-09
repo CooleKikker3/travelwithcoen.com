@@ -10,6 +10,7 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\RoutePlanController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\ArticlePreviewController;
 use App\Http\Controllers\StoryLinkController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Middleware\AppTokenAuth;
@@ -62,6 +63,9 @@ foreach (array_keys(config('travel.locales')) as $locale) {
 
 // Link in an Instagram story's link sticker: counts the click and redirects to the article (InstaStory).
 Route::get('s/{article}/{locale}', StoryLinkController::class)->whereNumber('article')->whereIn('locale', ['en', 'nl'])->name('story.link');
+
+// Preview of an article (also drafts) as visitors will see it: signed link from the CMS / app.
+Route::get('preview/{article}/{locale}', ArticlePreviewController::class)->whereNumber('article')->whereIn('locale', ['en', 'nl'])->middleware('signed')->name('article.preview');
 
 Route::get('sitemap.xml', SitemapController::class)->middleware(['locale:en', 'coming-soon'])->name('sitemap');
 // robots.txt as a route, so it can point search engines to the sitemap with the full (environment) URL.

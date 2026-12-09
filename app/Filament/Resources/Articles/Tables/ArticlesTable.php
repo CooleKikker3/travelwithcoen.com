@@ -49,6 +49,8 @@ class ArticlesTable
                 SelectFilter::make('status')->label('Status')->options(ArticleStatus::class),
             ])
             ->recordActions([
+                Action::make('preview')->label('Voorbeeld')->icon('heroicon-o-eye')->color('gray')
+                    ->url(fn (Article $record) => $record->previewUrl(), shouldOpenInNewTab: true),
                 Action::make('story')->label('Insta-story')->icon('heroicon-o-camera')->color('gray')
                     ->url(fn (Article $record) => InstaStory::getUrl(['article' => $record->id])),
                 EditAction::make(),
