@@ -1,69 +1,71 @@
+{{-- Inline styles: the admin panel only ships Filament's own CSS, Tailwind classes from here are not compiled. --}}
+@php
+    $card = 'border:1px solid rgba(128,128,128,.25);border-radius:.75rem;padding:.9rem 1rem';
+    $muted = 'opacity:.65;font-size:.8rem';
+    $row = 'border-top:1px solid rgba(128,128,128,.15)';
+    $total = max(1, $devices->sum());
+@endphp
 <x-filament-widgets::widget>
     <x-filament::section icon="heroicon-o-users" heading="Bezoekers · eigen teller" description="Telt álle bezoekers, zonder cookies en zonder persoonsgegevens: volledig, maar met weinig details. Bots en jijzelf (ingelogd) tellen niet mee.">
-        <div class="mb-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-600 dark:bg-white/5 dark:text-gray-300">
-            Meer details (land, hoe lang mensen lezen, welke stad, terugkerende bezoekers) staan in
-            <a href="https://analytics.google.com/" target="_blank" rel="noopener" class="font-semibold text-primary-600 underline">Google Analytics</a>.
+        <div style="{{ $card }};margin-bottom:1.25rem;font-size:.875rem;background:rgba(128,128,128,.08)">
+            Meer details (land, leestijd, stad, terugkerende bezoekers) staan in
+            <a href="https://analytics.google.com/" target="_blank" rel="noopener" style="font-weight:600;text-decoration:underline">Google Analytics</a>.
             Google ziet alleen bezoekers die de cookies accepteren, dus daar zijn de aantallen lager: vergelijk de getallen niet één op één.
         </div>
 
-        @php($total = max(1, $devices->sum()))
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem">
             @foreach ([['Vandaag', $today], ['Laatste 7 dagen', $week], ['Laatste 30 dagen', $month]] as [$label, $n])
-                <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
-                    <div class="text-xs text-gray-500">{{ $label }}</div>
-                    <div class="text-2xl font-bold">{{ number_format($n['visits'], 0, ',', '.') }}</div>
-                    <div class="text-xs text-gray-500">bezoeken · {{ number_format($n['views'], 0, ',', '.') }} pagina's</div>
+                <div style="{{ $card }}">
+                    <div style="{{ $muted }}">{{ $label }}</div>
+                    <div style="font-size:1.75rem;font-weight:700;line-height:1.2">{{ number_format($n['visits'], 0, ',', '.') }}</div>
+                    <div style="{{ $muted }}">bezoeken · {{ number_format($n['views'], 0, ',', '.') }} pagina's</div>
                 </div>
             @endforeach
-            <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
-                <div class="text-xs text-gray-500">Telefoon / computer (30 d)</div>
-                <div class="text-2xl font-bold">{{ round(($devices['mobile'] ?? 0) / $total * 100) }}%</div>
-                <div class="text-xs text-gray-500">op een telefoon</div>
+            <div style="{{ $card }}">
+                <div style="{{ $muted }}">Op een telefoon (30 d)</div>
+                <div style="font-size:1.75rem;font-weight:700;line-height:1.2">{{ round(($devices['mobile'] ?? 0) / $total * 100) }}%</div>
+                <div style="{{ $muted }}">van de bezoeken</div>
             </div>
         </div>
 
-        <div class="mt-5 flex h-28 items-end gap-1" title="Bezoeken per dag, laatste 14 dagen">
+        <div style="margin-top:1.5rem;{{ $muted }};font-weight:600">Bezoeken per dag (laatste 14 dagen)</div>
+        <div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:.5rem">
             @foreach ($days as $day)
-                <div class="flex flex-1 flex-col items-center gap-1">
-                    <span class="text-[10px] text-gray-500">{{ $day['visits'] ?: '' }}</span>
-                    <div class="w-full rounded-t bg-primary-500" style="height: {{ max(2, round($day['visits'] / $max * 80)) }}px"></div>
-                    <span class="text-[10px] text-gray-500">{{ $day['date']->format('j') }}</span>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%">
+                    <span style="font-size:10px;opacity:.7">{{ $day['visits'] ?: '' }}</span>
+                    <div style="width:100%;border-radius:4px 4px 0 0;background:var(--primary-500, #4ade80);height:{{ max(2, round($day['visits'] / $max * 80)) }}px"></div>
+                    <span style="font-size:10px;opacity:.6">{{ $day['date']->format('j') }}</span>
                 </div>
             @endforeach
         </div>
 
-        <div class="mt-6 grid gap-6 md:grid-cols-2">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin-top:1.75rem;font-size:.875rem">
             <div>
-                <h3 class="mb-2 text-sm font-semibold">Meest bekeken pagina's (30 dagen)</h3>
-                <table class="w-full text-sm">
-                    @forelse ($pages as $page)
-                        <tr class="border-t border-gray-100 dark:border-white/5"><td class="truncate py-1 pr-2"><a href="{{ url($page->path) }}" target="_blank" class="hover:underline">{{ $page->path }}</a></td><td class="py-1 text-right tabular-nums">{{ $page->views }}</td></tr>
-                    @empty
-                        <tr><td class="text-gray-500">Nog niets geteld.</td></tr>
-                    @endforelse
-                </table>
+                <div style="font-weight:600;margin-bottom:.4rem">Meest bekeken pagina's (30 dagen)</div>
+                @forelse ($pages as $page)
+                    <div style="display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;{{ $row }}"><a href="{{ url($page->path) }}" target="_blank" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $page->path }}</a><span>{{ $page->views }}</span></div>
+                @empty
+                    <div style="{{ $muted }}">Nog niets geteld.</div>
+                @endforelse
             </div>
             <div>
-                <h3 class="mb-2 text-sm font-semibold">Waar bezoekers vandaan komen (30 dagen)</h3>
-                <table class="w-full text-sm">
-                    @forelse ($sources as $source)
-                        <tr class="border-t border-gray-100 dark:border-white/5"><td class="py-1">{{ \App\Support\SiteVisits::SOURCES[$source->source] ?? $source->source }}</td><td class="py-1 text-right tabular-nums">{{ $source->visits }}</td></tr>
-                    @empty
-                        <tr><td class="text-gray-500">Nog niets geteld.</td></tr>
-                    @endforelse
-                </table>
-                <p class="mt-2 text-xs text-gray-500">"Direct": getypt, een bladwijzer, of een app die niet zegt waar de link stond (zoals WhatsApp).</p>
+                <div style="font-weight:600;margin-bottom:.4rem">Waar bezoekers vandaan komen (30 dagen)</div>
+                @forelse ($sources as $source)
+                    <div style="display:flex;justify-content:space-between;padding:.3rem 0;{{ $row }}"><span>{{ \App\Support\SiteVisits::SOURCES[$source->source] ?? $source->source }}</span><span>{{ $source->visits }}</span></div>
+                @empty
+                    <div style="{{ $muted }}">Nog niets geteld.</div>
+                @endforelse
+                <div style="{{ $muted }};margin-top:.4rem">"Direct": getypt, een bladwijzer, of een app die niet zegt waar de link stond (zoals WhatsApp).</div>
             </div>
         </div>
+
         @if ($family->isNotEmpty())
-            <div class="mt-6">
-                <h3 class="mb-2 text-sm font-semibold">Familie (ingelogd)</h3>
-                <table class="w-full text-sm">
-                    @foreach ($family as $member)
-                        <tr class="border-t border-gray-100 dark:border-white/5"><td class="py-1">{{ $member->name }}</td><td class="py-1 text-right tabular-nums">{{ $member->site_visits }}× langs geweest</td><td class="py-1 pl-4 text-right text-gray-500">{{ $member->last_visit_at ? 'laatst '.$member->last_visit_at->diffForHumans() : 'nog nooit' }}</td></tr>
-                    @endforeach
-                </table>
-                <p class="mt-2 text-xs text-gray-500">Telt alleen bezoeken waarbij iemand is ingelogd (vanaf 9 december 2026).</p>
+            <div style="margin-top:1.75rem;font-size:.875rem">
+                <div style="font-weight:600;margin-bottom:.4rem">Familie (ingelogd)</div>
+                @foreach ($family as $member)
+                    <div style="display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;{{ $row }}"><span>{{ $member->name }}</span><span>{{ $member->site_visits }}× langs geweest · <span style="opacity:.65">{{ $member->last_visit_at ? 'laatst '.$member->last_visit_at->diffForHumans() : 'nog nooit' }}</span></span></div>
+                @endforeach
+                <div style="{{ $muted }};margin-top:.4rem">Telt alleen bezoeken waarbij iemand is ingelogd (vanaf 9 december 2026).</div>
             </div>
         @endif
     </x-filament::section>
