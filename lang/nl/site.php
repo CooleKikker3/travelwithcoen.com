@@ -29,9 +29,49 @@ return [
     // Privacyverklaring. CONCEPT, door Claude opgesteld op basis van wat de website technisch doet: laat Coen dit nalezen.
     'privacy' => [
         'title' => 'Privacy',
-        'lead' => 'Wat deze website wel en niet over je bijhoudt.',
+        'lead' => 'Wat deze website over je bijhoudt, waarom, en wat je zelf kunt kiezen.',
         'updated' => 'Laatst bijgewerkt: :date',
-        'body' => "## Wie ben ik\nDeze website is van Coen, die te voet van Nederland naar Hanoi loopt. Ik ben verantwoordelijk voor de gegevens die via deze website binnenkomen. Vragen over privacy kun je me sturen via een van de sociale media onderaan deze pagina.\n\n## Wat de website altijd gebruikt\nVoor de werking van de site zijn een paar functionele cookies nodig: een sessiecookie en een beveiligingscookie (tegen misbruik van formulieren), en de cookie `locale` als je zelf een taal kiest. Daarvoor is geen toestemming nodig. Om bij te houden hoe vaak een verhaal gelezen wordt, telt de site één keer per bezoek; daarbij wordt niets over jou opgeslagen behalve die telling.\n\n## Google Analytics, alleen met jouw toestemming\nAls je op \":accept\" klikt in de cookiemelding, gebruik ik Google Analytics om te zien hoeveel mensen de site bezoeken en welke verhalen ze lezen. Google zet daarvoor cookies (`_ga`). Klik je op \":decline\", dan wordt Google Analytics niet geladen. Je kunt je keuze altijd wijzigen via \"Cookies\" onderaan de pagina.\n\n## Diensten van anderen\n- De website draait achter Cloudflare, die het verkeer doorgeeft en beveiligt; foto's en video's staan bij Cloudflare R2.\n- Lettertypes komen van Bunny Fonts.\n- De kaarten laden kaartbeelden van NASA, en bij inzoomen van Esri en OpenFreeMap.\n- YouTube-video's worden pas geladen als je op afspelen klikt, via youtube-nocookie.com.\n\nDeze diensten zien je IP-adres als je browser iets bij ze ophaalt.\n\n## Mijn locatie, niet de jouwe\nDe kaarten laten zien waar ík ben, met een vertraging. De website vraagt nooit naar jouw locatie.\n\n## Jouw rechten\nJe mag vragen welke gegevens ik van je heb, en vragen die te verbeteren of te verwijderen. Ben je het niet eens met hoe ik met je gegevens omga, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.",
+        'body' => 'Fijn dat je meeleest! Op deze website deel ik mijn voettocht van Nederland naar Hanoi. Ik wil dat je hier rustig kunt rondkijken, zonder dat je wordt gevolgd of dat je gegevens ergens anders terechtkomen. Hieronder lees je in gewone taal wat er gebeurt als je deze site bezoekt.
+
+## In het kort
+- Je kunt alles lezen en bekijken zonder account en zonder iets over jezelf in te vullen.
+- Ik meet alleen hoe de site gebruikt wordt als jij daar zelf "ja" op zegt.
+- Er staan geen advertenties op deze site en ik verkoop niets door, ook geen gegevens.
+- De kaarten laten zien waar ík ben. Naar jouw locatie vraagt de website nooit.
+
+## Wie ben ik
+Deze website is van mij, Coen. Ik maak hem zelf en ik ben verantwoordelijk voor wat er met de gegevens gebeurt die via deze site binnenkomen. Heb je een vraag over je privacy? Stuur me een bericht via een van mijn sociale media; de links staan onderaan elke pagina.
+
+## Wat er altijd nodig is
+Om de website goed te laten werken, gebruikt hij een paar kleine bestandjes in je browser (cookies). Die zijn nodig en daar hoef je geen toestemming voor te geven:
+- een sessiecookie, zodat de site weet dat opeenvolgende pagina\'s bij hetzelfde bezoek horen;
+- een beveiligingscookie, die voorkomt dat anderen namens jou formulieren kunnen versturen;
+- een taalcookie, alleen als je zelf voor Nederlands of Engels kiest, zodat je de volgende keer in de goede taal uitkomt.
+
+Ik houd bij hoe vaak een verhaal gelezen wordt. Dat telt één keer per bezoek en er wordt niets over jou bij opgeslagen: alleen het getal gaat omhoog. Klik je op een link in een van mijn Instagram-verhalen, dan tel ik ook dat, met alleen het verhaal, de taal en het tijdstip.
+
+Zoals bijna elke webserver houdt ook deze een technisch logboek bij, met onder meer je IP-adres en welke pagina je opvroeg. Dat gebruik ik alleen om storingen en misbruik op te sporen, en het wordt na een tijdje automatisch gewist.
+
+## Bezoekers tellen, alleen als jij dat goed vindt
+Ik vind het leuk en nuttig om te zien hoeveel mensen meelezen en welke verhalen ze het mooist vinden. Daarvoor gebruik ik Google Analytics, maar alleen als je bij de cookiemelding op ":accept" klikt. Google zet dan cookies (die beginnen met `_ga`) en ziet bijvoorbeeld welke pagina\'s je bekijkt, hoe lang ongeveer, met wat voor apparaat en uit welk land. Ik zie daarvan alleen totalen, niet wie jij bent.
+
+Klik je op ":decline", dan wordt Google Analytics helemaal niet geladen en mis je niets: de hele site werkt gewoon. Je keuze wordt in je eigen browser onthouden. Bedenk je je? Klik dan onderaan de pagina op "Cookies" en kies opnieuw.
+
+## Diensten van anderen
+Voor een paar dingen gebruik ik diensten van andere bedrijven. Als je browser iets bij hen ophaalt, zien zij je IP-adres, net zoals bij elke andere website:
+- **Cloudflare** zorgt dat de site snel en veilig bereikbaar is, en bewaart mijn foto\'s en video\'s;
+- **Bunny Fonts** levert de lettertypes;
+- **NASA**, **Esri** en **OpenFreeMap** leveren de kaartbeelden en plaatsnamen op de kaarten;
+- **YouTube** toont mijn video\'s, maar pas als je zelf op afspelen klikt, en via de privacyvriendelijke versie (youtube-nocookie.com).
+
+## Familie en vrienden met een account
+Een paar mensen dichtbij mij hebben een account, zodat ze mijn locatie live kunnen volgen. Van hen bewaar ik alleen een naam, een e-mailadres en een versleuteld wachtwoord. Wil je dat jouw account verdwijnt, laat het me weten.
+
+## Jouw rechten
+Je mag me altijd vragen welke gegevens ik van je heb, en vragen om die te verbeteren of te verwijderen. Ik help je daar graag mee. Vind je dat ik niet goed met je gegevens omga, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.
+
+## Als er iets verandert
+Verandert er iets aan de website waardoor deze uitleg niet meer klopt, dan pas ik hem aan. Onderaan zie je wanneer dat voor het laatst gebeurde.',
     ],
     'skip' => 'Naar de inhoud',
     'menu' => 'Menu',
@@ -54,7 +94,7 @@ return [
         'eyebrow' => 'Nederland → Hanoi, te voet',
         'title' => 'Te voet van Nederland naar Hanoi',
         'lead' => 'Vanaf :departure loop ik vanuit Nederland oostwaarts naar Hanoi, Vietnam: zoveel mogelijk te voet en over land, met een tent op mijn rug.',
-        'cta_preparation' => 'Road to Hanoi',
+        'cta_preparation' => 'Mijn reis naar Hanoi',
         'cta_about' => 'Waarom ik dit doe',
         'facts' => [
             'departure' => 'Vertrek',
@@ -116,7 +156,7 @@ return [
     ],
 
     'preparation' => [
-        'title' => 'Road to Hanoi',
+        'title' => 'Mijn reis naar Hanoi',
         'lead' => 'Alles wat vóór vertrek gebeurt: planning, training, uitrusting, visa en de eerste nachten buiten.',
     ],
 

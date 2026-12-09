@@ -29,9 +29,49 @@ return [
     // Privacy statement. DRAFT, written by Claude from what the website does technically: to be checked by Coen.
     'privacy' => [
         'title' => 'Privacy',
-        'lead' => 'What this website does and does not keep about you.',
+        'lead' => 'What this website keeps about you, why, and what you can choose yourself.',
         'updated' => 'Last updated: :date',
-        'body' => "## Who I am\nThis website belongs to Coen, who is walking from the Netherlands to Hanoi. I am responsible for the data that comes in through this website. You can send me questions about privacy through one of the social media links at the bottom of this page.\n\n## What the website always uses\nThe site needs a few functional cookies to work: a session cookie and a security cookie (against misuse of forms), and the `locale` cookie when you choose a language yourself. These do not need your permission. To keep track of how often a story is read, the site counts once per visit; nothing about you is stored apart from that count.\n\n## Google Analytics, only with your permission\nIf you click \":accept\" in the cookie notice, I use Google Analytics to see how many people visit the site and which stories they read. Google sets cookies for this (`_ga`). If you click \":decline\", Google Analytics is not loaded. You can change your choice at any time via \"Cookies\" at the bottom of the page.\n\n## Services of others\n- The website runs behind Cloudflare, which passes on and protects the traffic; photos and videos are stored with Cloudflare R2.\n- Fonts come from Bunny Fonts.\n- The maps load imagery from NASA, and when zoomed in from Esri and OpenFreeMap.\n- YouTube videos only load when you click play, through youtube-nocookie.com.\n\nThese services see your IP address when your browser fetches something from them.\n\n## My location, not yours\nThe maps show where I am, with a delay. The website never asks for your location.\n\n## Your rights\nYou can ask which data I have about you, and ask me to correct or delete it. If you disagree with how I handle your data, you can file a complaint with the Dutch Data Protection Authority (Autoriteit Persoonsgegevens).",
+        'body' => 'Thanks for reading along! On this website I share my walk from the Netherlands to Hanoi. I want you to be able to look around in peace, without being followed and without your data ending up elsewhere. Below you can read, in plain language, what happens when you visit this site.
+
+## In short
+- You can read and watch everything without an account and without filling in anything about yourself.
+- I only measure how the site is used if you say "yes" to that yourself.
+- There are no ads on this site and I do not sell anything, data included.
+- The maps show where I am. The website never asks for your location.
+
+## Who I am
+This website is mine, Coen\'s. I build it myself and I am responsible for what happens to the data that comes in through it. Do you have a question about your privacy? Send me a message through one of my social media; the links are at the bottom of every page.
+
+## What is always needed
+To work properly, the website uses a few small files in your browser (cookies). They are needed and do not require your permission:
+- a session cookie, so the site knows that pages you open one after another belong to the same visit;
+- a security cookie, which prevents others from sending forms on your behalf;
+- a language cookie, only when you choose Dutch or English yourself, so you land in the right language next time.
+
+I keep track of how often a story is read. It counts once per visit and nothing about you is stored: only the number goes up. If you click a link in one of my Instagram stories, I count that too, with only the story, the language and the time.
+
+Like almost every web server, this one keeps a technical log, including your IP address and which page you requested. I only use it to track down problems and misuse, and it is deleted automatically after a while.
+
+## Counting visitors, only if you agree
+I enjoy seeing how many people read along and which stories they like best, and it helps me write better ones. For this I use Google Analytics, but only if you click ":accept" in the cookie notice. Google then sets cookies (starting with `_ga`) and sees, for example, which pages you view, roughly for how long, on what kind of device and from which country. I only see totals, not who you are.
+
+If you click ":decline", Google Analytics is not loaded at all and you miss nothing: the whole site works just the same. Your choice is remembered in your own browser. Changed your mind? Click "Cookies" at the bottom of the page and choose again.
+
+## Services of others
+For a few things I use services of other companies. When your browser fetches something from them, they see your IP address, just like with any other website:
+- **Cloudflare** keeps the site fast and safe, and stores my photos and videos;
+- **Bunny Fonts** provides the fonts;
+- **NASA**, **Esri** and **OpenFreeMap** provide the imagery and place names on the maps;
+- **YouTube** shows my videos, but only once you click play yourself, and through the privacy-friendly version (youtube-nocookie.com).
+
+## Family and friends with an account
+A few people close to me have an account, so they can follow my location live. For them I only store a name, an email address and an encrypted password. If you want your account removed, just let me know.
+
+## Your rights
+You can always ask me which data I have about you, and ask me to correct or delete it. I am happy to help. If you feel I do not handle your data properly, you can file a complaint with the Dutch Data Protection Authority (Autoriteit Persoonsgegevens).
+
+## When something changes
+If something about the website changes so that this explanation is no longer right, I will update it. At the bottom you can see when that last happened.',
     ],
     'skip' => 'Skip to content',
     'menu' => 'Menu',
