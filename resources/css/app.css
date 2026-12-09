@@ -665,7 +665,7 @@ main:has(> .blend-footer:last-child) ~ footer { margin-top: -80px; position: rel
 .prose .article-image--quarter { width: 45%; }
 .prose .article-image--quarter.article-image--left, .prose .article-image--half.article-image--left { float: left; margin: .35em 1.5em 1em 0; }
 .prose .article-image--quarter.article-image--right, .prose .article-image--half.article-image--right { float: right; margin: .35em 0 1em 1.5em; }
-.prose .article-image--half.article-image--left, .prose .article-image--half.article-image--right { float: none; margin: 1.5em 0; }
+.prose .article-image--half { width: 55%; } /* also beside the text on phones: the story keeps flowing */
 @media (min-width: 640px) {
     .prose .article-image--half { width: 50%; }
     .prose .article-image--half.article-image--left { float: left; margin: .35em 1.75em 1em 0; }

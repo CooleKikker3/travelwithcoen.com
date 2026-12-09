@@ -688,7 +688,11 @@ function blockView(b, i) {
         <button class="icon-btn danger" data-remove="${i}" aria-label="Weghalen">${icon('trash')}</button></div>`;
     if (b.type === 'text') return `<div class="block">${tools}<textarea data-b="${i}" data-k="text" placeholder="Vertel… (een witregel begint een nieuwe alinea)">${esc(b.text)}</textarea></div>`;
     if (b.type === 'heading') return `<div class="block">${tools}<input class="heading" data-b="${i}" data-k="text" value="${esc(b.text)}" placeholder="Kopje" maxlength="150"></div>`;
-    if (b.type === 'photo') return `<div class="block photo">${tools}<img src="${esc(b.url ?? photoUrl(b.photo) ?? '')}" alt=""><input data-b="${i}" data-k="caption" value="${esc(b.caption ?? '')}" placeholder="onderschrift…" maxlength="300"><label class="sens"><input type="checkbox" data-b="${i}" data-k="sensitive" ${b.sensitive ? 'checked' : ''}> Gevoelig (wazig tot je erop tikt)</label></div>`;
+    if (b.type === 'photo') return `<div class="block photo size-${b.size || 'full'} align-${b.align || 'left'}">${tools}<img src="${esc(b.url ?? photoUrl(b.photo) ?? '')}" alt=""><input data-b="${i}" data-k="caption" value="${esc(b.caption ?? '')}" placeholder="onderschrift…" maxlength="300">
+        <div class="grid2">
+            ${field('Breedte', `<select data-b="${i}" data-k="size">${[['full', 'Volle breedte'], ['half', 'Halve breedte'], ['quarter', 'Kwart breedte']].map(([v, l]) => `<option value="${v}" ${(b.size || 'full') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+            ${(b.size || 'full') === 'full' ? '' : field('Tekst ernaast', `<select data-b="${i}" data-k="align">${[['left', 'Foto links'], ['right', 'Foto rechts'], ['center', 'Midden (geen tekst ernaast)']].map(([v, l]) => `<option value="${v}" ${(b.align || 'left') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+        </div><label class="sens"><input type="checkbox" data-b="${i}" data-k="sensitive" ${b.sensitive ? 'checked' : ''}> Gevoelig (wazig tot je erop tikt)</label></div>`;
     return `<div class="block raw">${tools}<div class="preview">${esc(stripTags(b.html).slice(0, 300)) || '…'}</div><small class="muted">Blijft zoals het is; aanpassen in het beheer.</small></div>`;
 }
 
@@ -882,6 +886,7 @@ function editorInput(event) {
     if (t.dataset.b !== undefined) {
         const b = s.blocks[Number(t.dataset.b)];
         b[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
+        if (event.type === 'change' && (t.dataset.k === 'size' || t.dataset.k === 'align')) { const y = window.scrollY; edited(); redrawEditor(); window.scrollTo(0, y); return; }
         if (b.type === 'text') delete b.html; // changed text is sent as text; untouched text keeps its formatting
     } else if (t.dataset.f) {
         s[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.dataset.f === 'date' ? t.value || null : t.value;

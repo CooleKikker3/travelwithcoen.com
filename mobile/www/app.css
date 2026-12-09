@@ -216,3 +216,8 @@ button.update { width: 100%; border: 0; text-align: left; font: inherit; }
 .legend .allow::before { background: var(--olive-300); }
 .legend .spent::before { background: var(--forest-600); }
 .row strong { font-family: var(--display); white-space: nowrap; }
+/* Photo width preview in the editor (like on the website: half/quarter with the text beside it) */
+.block.photo.size-half img { width: 55%; }
+.block.photo.size-quarter img { width: 35%; }
+.block.photo.align-right img { margin-left: auto; }
+.block.photo.align-center img { margin-inline: auto; }
