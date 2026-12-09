@@ -71,4 +71,19 @@ class RoutePlanApiTest extends TestCase
         $this->getJson('/api/public/route-plan?simplify=100')->assertOk()->assertJsonPath('pieces.0.point_count', 2);
         $this->getJson('/api/public/route-plan?simplify=99999')->assertStatus(422);
     }
+
+    public function test_there_is_a_plain_text_version_for_web_viewers(): void
+    {
+        config(['travel.privacy_radius_m' => 0]);
+        $nl = Country::create(['iso_code' => 'NL', 'name' => ['nl' => 'Nederland'], 'is_published' => true]);
+        $this->piece($nl, 1, 52.0, count: 50);
+
+        $text = $this->get('/api/public/route-plan?format=text')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=utf-8')->getContent();
+        $this->assertStringContainsString('PLANNED WALKING ROUTE', $text);
+        $this->assertStringContainsString('km 0.0 | 52.00000, 5.00000', $text);
+        $this->assertSame(2, substr_count($text, "\nkm ")); // simplified by default: a straight line keeps its two ends
+
+        $all = $this->get('/api/public/route-plan?format=text&simplify=0')->getContent();
+        $this->assertSame(50, substr_count($all, "\nkm "));
+    }
 }
