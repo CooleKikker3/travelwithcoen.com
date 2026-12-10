@@ -11,7 +11,7 @@ use RuntimeException;
 
 /**
  * Adds new videos of the YouTube channel in .env (YOUTUBE_CHANNEL) to the gallery.
- * Reads the channel's public RSS feed (no API key needed), looks at the newest videos only
+ * Reads the channel's public RSS feed of long videos (no Shorts; no API key needed), looks at the newest videos only
  * and adds the ones that are not in the database yet. Existing items are left untouched,
  * so changes made in the CMS (visibility, country, article, captions) are kept.
  * Items from a previously configured channel are removed.
@@ -86,16 +86,28 @@ class YouTubeSync
         });
     }
 
-    /** Newest first. @return array<int, array{id: string, title: string, published: Carbon}> */
+    /**
+     * Newest first, Shorts left out (Coen: too much clutter on the site). Reads the channel's "long videos only" playlist
+     * (UULF + channel id without "UC"); YouTube answers 404 while the channel has no such videos yet.
+     * Links to /shorts/ are skipped as well, in case YouTube ever mixes them in.
+     *
+     * @return array<int, array{id: string, title: string, published: Carbon}>
+     */
     private function fromRss(string $channelId): array
     {
-        $xml = simplexml_load_string(
-            Http::withHeaders(self::HEADERS)->get('https://www.youtube.com/feeds/videos.xml', ['channel_id' => $channelId])->throw()->body(),
-            options: LIBXML_NONET
-        );
+        $response = Http::withHeaders(self::HEADERS)->get('https://www.youtube.com/feeds/videos.xml', ['playlist_id' => 'UULF'.substr($channelId, 2)]);
+
+        if ($response->notFound()) {
+            return [];
+        }
+
+        $xml = simplexml_load_string($response->throw()->body(), options: LIBXML_NONET);
 
         $videos = [];
         foreach ($xml->entry as $entry) {
+            if (str_contains((string) $entry->link['href'], '/shorts/')) {
+                continue;
+            }
             $videos[] = [
                 'id' => (string) $entry->children('http://www.youtube.com/xml/schemas/2015')->videoId,
                 'title' => (string) $entry->title,

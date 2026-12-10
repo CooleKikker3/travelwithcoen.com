@@ -122,6 +122,12 @@ class GalleryAndPlanningTest extends TestCase
                     <published>2027-08-01T10:00:00+00:00</published>
                     <media:group><media:description>Episode 1</media:description></media:group>
                   </entry>
+                  <entry>
+                    <yt:videoId>shortshort1</yt:videoId>
+                    <title>A short</title>
+                    <link rel="alternate" href="https://www.youtube.com/shorts/shortshort1"/>
+                    <published>2027-08-02T10:00:00+00:00</published>
+                  </entry>
                 </feed>
                 XML),
         ]);
@@ -130,6 +136,8 @@ class GalleryAndPlanningTest extends TestCase
         GalleryItem::create(['kind' => 'youtube', 'source' => 'youtube', 'youtube_id' => 'oldchannel1', 'youtube_channel_id' => 'UColdoldoldoldoldoldold1', 'taken_at' => now()]);
 
         $this->assertSame(1, app(YouTubeSync::class)->sync());
+        Http::assertSent(fn ($request) => str_contains($request->url(), "playlist_id=UULFabcdefghijklmnopqrstuv")); // long videos only, no Shorts
+        $this->assertDatabaseMissing("gallery_items", ["youtube_id" => "shortshort1"]);
         $this->assertSame(0, app(YouTubeSync::class)->sync()); // already known: nothing added
         $this->assertDatabaseMissing('gallery_items', ['youtube_id' => 'oldchannel1']);
 
@@ -140,6 +148,14 @@ class GalleryAndPlanningTest extends TestCase
         // Mixed with uploads in one gallery, newest first.
         GalleryItem::create(['kind' => 'image', 'source' => 'upload', 'path' => 'gallery/old.jpg', 'taken_at' => '2026-07-01', 'caption' => ['en' => 'Older photo']]);
         $this->get('/gallery')->assertSeeInOrder(['data-src="dQw4w9WgXcQ"', 'Older photo'], false);
+    }
+
+    public function test_a_channel_without_videos_adds_nothing(): void
+    {
+        config(['travel.youtube_channel' => 'UCabcdefghijklmnopqrstuv']);
+        Http::fake(['www.youtube.com/feeds/*' => Http::response('', 404)]);
+
+        $this->assertSame(0, app(YouTubeSync::class)->sync());
     }
 
     public function test_the_wall_links_to_older_items_for_infinite_scroll(): void
