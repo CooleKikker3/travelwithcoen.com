@@ -405,6 +405,13 @@ If something about the website changes so that this explanation is no longer rig
         'cookies' => 'Cookies',
     ],
 
+    'support' => [
+        'title' => 'Support my journey',
+        'text' => 'A cup of coffee really helps me along: a warm meal after a long day, a night at a campsite with a shower, or simply a coffee in a village where I catch my breath. Every bit brings me a little closer to Hanoi.',
+        'button' => 'Buy me a coffee',
+        'hand' => 'thank you!',
+    ],
+
     'social' => [
         'title' => 'Follow along',
         'facebook' => 'Facebook',

@@ -92,6 +92,8 @@
                 </ul>
             @endif
 
+            <x-support class="mt-12" />
+
             <a href="{{ stories_url() }}" class="btn-outline mt-12"><x-icons.arrow left /> {{ __('site.articles.back') }}</a>
         </div>
     </article>

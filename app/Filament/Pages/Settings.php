@@ -92,6 +92,11 @@ class Settings extends Page
                         TextInput::make('instagram_url')->label('Instagram')->url()->placeholder('https://instagram.com/...'),
                         TextInput::make('youtube_url')->label('YouTube')->url()->placeholder('https://youtube.com/@...'),
                     ]),
+                Section::make('Steun mijn reis')
+                    ->description('Link naar je Ko-fi-pagina (of een andere betaallink). Staat als knop onderaan elke pagina, onder je verhalen en op de pagina "Over". Laat leeg om te verbergen.')
+                    ->schema([
+                        TextInput::make('support_url')->label('Link')->url()->placeholder('https://ko-fi.com/...'),
+                    ]),
                 Section::make('Privacy van je locatie')->columns(2)->schema([
                     Select::make('public_tracking_delay_hours')
                         ->label('Bezoekers zien je locatie van')

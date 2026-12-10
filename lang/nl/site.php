@@ -405,6 +405,13 @@ Verandert er iets aan de website waardoor deze uitleg niet meer klopt, dan pas i
         'cookies' => 'Cookies',
     ],
 
+    'support' => [
+        'title' => 'Steun mijn reis',
+        'text' => 'Met een kopje koffie help je me echt verder: een warme maaltijd na een lange dag, een nacht op een camping met een douche, of gewoon een kop koffie in een dorpje waar ik even bijkom. Elke bijdrage brengt me een stukje dichter bij Hanoi.',
+        'button' => 'Trakteer me op een koffie',
+        'hand' => 'dankjewel!',
+    ],
+
     'social' => [
         'title' => 'Volg de reis',
         'facebook' => 'Facebook',

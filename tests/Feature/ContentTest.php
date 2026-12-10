@@ -198,4 +198,20 @@ class ContentTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
         $this->get("/admin/articles/{$article->id}/edit")->assertOk()->assertSee('Voorbeeld');
     }
+
+    public function test_the_support_link_shows_only_when_set(): void
+    {
+        $article = \App\Models\Article::create([
+            'type' => \App\Enums\ArticleType::Preparation, 'title' => ['nl' => 'Klaar voor vertrek'], 'body' => ['nl' => '<p>Hoi</p>'],
+            'status' => \App\Enums\ArticleStatus::Published, 'published_at' => now()->subDay(),
+        ]);
+
+        $this->get($article->url('nl'))->assertOk()->assertDontSee('Steun mijn reis');
+
+        \App\Support\Settings::set(['support_url' => 'https://ko-fi.com/coenvink']);
+
+        $this->get($article->url('nl'))->assertSee('Steun mijn reis')->assertSee('https://ko-fi.com/coenvink');
+        $this->get('/nl/over')->assertSee('Trakteer me op een koffie');
+        $this->get('/')->assertSee('Buy me a coffee'); // footer button
+    }
 }

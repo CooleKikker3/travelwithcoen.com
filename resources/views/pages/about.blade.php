@@ -31,6 +31,7 @@
                     <x-social-links class="text-forest-800" />
                 </div>
             @endif
+            <x-support class="mt-10" />
         </div>
         @if ($photo)
             {{-- A polaroid stuck in the journal. --}}

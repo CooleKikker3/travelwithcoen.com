@@ -172,6 +172,7 @@
 
             <div class="flex flex-col items-start gap-3 text-sm lg:items-end">
                 <x-social-links class="text-fern-300" />
+                <x-support compact />
                 @auth
                     <span>{{ __('site.login.logged_in_as', ['name' => auth()->user()->name]) }}</span>
                     <form method="POST" action="{{ lroute('logout') }}">@csrf<button class="btn-ghost">{{ __('site.login.logout') }}</button></form>
