@@ -191,12 +191,12 @@ class GalleryAndPlanningTest extends TestCase
         }
     }
 
-    public function test_country_maps_on_the_journey_page_only_show_that_country(): void
+    public function test_the_journey_page_lists_the_countries_as_stops(): void
     {
         Country::create(['iso_code' => 'NL', 'name' => ['en' => 'Netherlands']]);
 
         $this->assertNotNull(RouteGeometry::border('nl'));
-        $this->get('/journey')->assertOk()->assertSee('data-border', false);
+        $this->get('/journey')->assertOk()->assertDontSee('data-border', false);
     }
 
     public function test_a_route_piece_is_built_from_gpx_files_and_drawn_parts(): void

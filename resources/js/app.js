@@ -162,3 +162,10 @@ if (countdown) {
     };
     tick();
 }
+
+// Journey page: the list of countries beside the map has its own scrollbar on computers; open it at the current country.
+document.querySelectorAll('[data-scroll-current]').forEach((box) => {
+    const current = box.querySelector('[data-current]');
+    if (!current || box.scrollHeight <= box.clientHeight) return; // no scroll box (phones) or everything fits
+    box.scrollTop += current.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
+});

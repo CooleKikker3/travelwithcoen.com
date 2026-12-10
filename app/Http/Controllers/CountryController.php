@@ -35,9 +35,6 @@ class CountryController extends Controller
         return view('countries.index', [
             'countries' => $countries,
             'overview' => RouteGeometry::withTracking(RouteGeometry::featureCollection($routes, RouteGeometry::OVERVIEW), $user, null, 2),
-            'maps' => $countries->mapWithKeys(fn (Country $country) => [
-                $country->id => RouteGeometry::withTracking(RouteGeometry::featureCollection($country->routesThrough(), RouteGeometry::OVERVIEW / 2, $country->id), $user, $country->id, 1),
-            ]),
             'distances' => $countries->mapWithKeys(fn (Country $country) => [
                 $country->id => $this->distances($country, JourneyStats::for($user, $country)),
             ]),

@@ -10,6 +10,7 @@ use App\Models\JourneyDay;
 use App\Models\TrackingPoint;
 use App\Services\TrackingRecorder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Test data for trying out and performance checks: journey days with GPS points every 10 minutes along a route
@@ -159,16 +160,35 @@ class TestData
 
     private const COUNTRIES_KEY = 'testdata_countries';
 
-    /** Countries of the test route; missing ones are created hidden (quietly: no re-assigning while adding). */
+    private const ORDER_KEY = 'testdata_country_order';
+
+    /**
+     * About 20 countries in a walking order, to see how pages look with a full journey. Test data only: NOT the real
+     * route. Missing ones are created (published; quietly: no re-assigning while adding); all countries are put in this
+     * order and get their own order back on remove().
+     */
+    private const COUNTRIES = [
+        'NL' => ['Netherlands', 'Nederland'], 'DE' => ['Germany', 'Duitsland'], 'CZ' => ['Czechia', 'Tsjechië'], 'PL' => ['Poland', 'Polen'],
+        'SK' => ['Slovakia', 'Slowakije'], 'HU' => ['Hungary', 'Hongarije'], 'RO' => ['Romania', 'Roemenië'], 'BG' => ['Bulgaria', 'Bulgarije'],
+        'TR' => ['Turkey', 'Turkije'], 'GE' => ['Georgia', 'Georgië'], 'AM' => ['Armenia', 'Armenië'], 'AZ' => ['Azerbaijan', 'Azerbeidzjan'],
+        'KZ' => ['Kazakhstan', 'Kazachstan'], 'UZ' => ['Uzbekistan', 'Oezbekistan'], 'TJ' => ['Tajikistan', 'Tadzjikistan'], 'KG' => ['Kyrgyzstan', 'Kirgizië'],
+        'CN' => ['China', 'China'], 'LA' => ['Laos', 'Laos'], 'TH' => ['Thailand', 'Thailand'], 'VN' => ['Vietnam', 'Vietnam'],
+    ];
+
     private function addCountries(): void
     {
         $created = [];
-        foreach (['SK' => ['Slovakia', 'Slowakije'], 'HU' => ['Hungary', 'Hongarije'], 'RO' => ['Romania', 'Roemenië'], 'BG' => ['Bulgaria', 'Bulgarije']] as $iso => [$en, $nl]) {
+        foreach (self::COUNTRIES as $iso => [$en, $nl]) {
             if (! Country::where('iso_code', $iso)->exists()) {
-                $created[] = Country::createQuietly(['iso_code' => $iso, 'name' => ['en' => $en, 'nl' => $nl], 'slug' => ['en' => strtolower($en), 'nl' => strtolower($nl)], 'is_published' => false, 'sort_order' => 900])->id;
+                $created[] = Country::createQuietly(['iso_code' => $iso, 'name' => ['en' => $en, 'nl' => $nl], 'slug' => ['en' => Str::slug($en), 'nl' => Str::slug($nl)], 'is_published' => true, 'sort_order' => 900])->id;
             }
         }
-        Settings::set([self::COUNTRIES_KEY => $created]);
+        Settings::set([self::COUNTRIES_KEY => $created, self::ORDER_KEY => Country::pluck('sort_order', 'id')->all()]);
+
+        // Walking order: the test list first, other countries after it.
+        $order = array_flip(array_keys(self::COUNTRIES));
+        Country::all()->sortBy(fn (Country $country) => [$order[$country->iso_code] ?? 999, $country->sort_order])->values()
+            ->each(fn (Country $country, int $i) => Country::whereKey($country->id)->update(['sort_order' => $i + 1]));
         app()->forgetScopedInstances(); // CountryLocator must know the new countries
     }
 
@@ -184,6 +204,10 @@ class TestData
         }
         Settings::set([self::STATUS_KEY => null]);
         Country::whereIn('id', Settings::get(self::COUNTRIES_KEY) ?? [])->each(fn (Country $country) => $country->deleteQuietly());
+        foreach (Settings::get(self::ORDER_KEY) ?? [] as $id => $sortOrder) {
+            Country::whereKey($id)->update(['sort_order' => $sortOrder]);
+        }
+        Settings::set([self::ORDER_KEY => null]);
         Settings::set([self::COUNTRIES_KEY => null]);
         app()->forgetScopedInstances();
         if ($days || $points) {
