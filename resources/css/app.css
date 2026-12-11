@@ -463,6 +463,11 @@
 /* Floating navigation (layouts/app.blade.php). */
 .site-nav__bar { transition: background-color .4s, box-shadow .4s, padding .4s, backdrop-filter .4s; }
 .site-nav.is-scrolled .site-nav__bar, .site-nav.is-solid .site-nav__bar { background: rgb(20 42 28 / .88); backdrop-filter: blur(10px); box-shadow: 0 10px 30px -10px rgb(0 0 0 / .45), inset 0 0 0 1px rgb(255 255 255 / .06); }
+/* A soft dark shade behind the menu while it floats over the top of the page: keeps it readable over light
+   cover photos (a bright sky). Fades out once the bar gets its own background. */
+.site-nav::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -4rem; pointer-events: none;
+    background: linear-gradient(to bottom, rgb(12 28 18 / .6), rgb(12 28 18 / .25) 60%, transparent); transition: opacity .4s; }
+.site-nav.is-scrolled::before, .site-nav.is-solid::before { opacity: 0; }
 /* Room for the floating bar above the dark top of each page. */
 main > section:first-child, main > article > header:first-child { padding-top: 5.5rem; }
 
