@@ -185,10 +185,12 @@
 
         <div class="border-t border-dashed border-forest-700">
             <div class="container-page flex flex-col gap-2 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
-                <p>&copy; {{ now()->year > 2026 ? '2026–'.now()->year : '2026' }} {{ __('site.name') }} · <a href="{{ route('sitemap') }}" class="hover:text-white">{{ __('site.footer.sitemap') }}</a>
-                    · <a href="{{ lroute('privacy') }}" class="hover:text-white">{{ __('site.privacy.title') }}</a>
-                    · <a href="{{ lroute('feed') }}" class="hover:text-white">RSS</a>
-                    @if ($analytics) · <button type="button" data-cookie-settings class="hover:text-white">{{ __('site.footer.cookies') }}</button>@endif
+                <p class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span>&copy; {{ now()->year > 2026 ? '2026–'.now()->year : '2026' }} {{ __('site.name') }}</span>
+                    <a href="{{ route('sitemap') }}" class="underline underline-offset-2 hover:text-white">{{ __('site.footer.sitemap') }}</a>
+                    <a href="{{ lroute('privacy') }}" class="underline underline-offset-2 hover:text-white">{{ __('site.privacy.title') }}</a>
+                    <a href="{{ lroute('feed') }}" class="underline underline-offset-2 hover:text-white">RSS</a>
+                    @if ($analytics)<button type="button" data-cookie-settings class="cursor-pointer underline underline-offset-2 hover:text-white">{{ __('site.footer.cookies') }}</button>@endif
                 </p>
                 <p>{{ __('site.footer.made_by') }} <a href="https://coenvink.com" target="_blank" rel="noopener" class="font-bold text-fern-300 hover:text-white">coenvink.com</a></p>
             </div>
