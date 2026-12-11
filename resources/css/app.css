@@ -720,3 +720,8 @@ main:has(> .blend-footer:last-child) ~ footer { margin-top: -80px; position: rel
 /* Admin bar (x-admin-bar): the fixed site header moves down below it. Outside the layers, so it beats top-0. */
 body.has-admin-bar { padding-top: 2.25rem; }
 body.has-admin-bar .site-nav { top: 2.25rem; }
+.admin-bar-show { display: none; }
+html.admin-bar-hidden .admin-bar { display: none; }
+html.admin-bar-hidden .admin-bar-show { display: grid; }
+html.admin-bar-hidden body.has-admin-bar { padding-top: 0; }
+html.admin-bar-hidden body.has-admin-bar .site-nav { top: 0; }

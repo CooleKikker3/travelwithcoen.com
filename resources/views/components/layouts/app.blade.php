@@ -81,7 +81,7 @@
     @stack('head')
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=bricolage-grotesque:500,700,800|caveat:600,700|nunito:400,400i,600,700,800&display=swap" rel="stylesheet">
-    <script>document.documentElement.classList.add('js')</script>
+    <script>document.documentElement.classList.add('js'); try { if (localStorage.getItem('twc-admin-bar') === 'hidden') document.documentElement.classList.add('admin-bar-hidden') } catch (e) {}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 @php($analytics = auth()->user()?->isAdmin() ? null : config('services.google_analytics.id'))

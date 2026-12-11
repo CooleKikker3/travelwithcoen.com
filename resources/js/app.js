@@ -177,3 +177,9 @@ const openFromHash = () => {
 };
 openFromHash();
 window.addEventListener('hashchange', openFromHash);
+
+// Admin bar: hide / show with the eye (remembered in this browser).
+document.querySelectorAll('[data-admin-bar-toggle]').forEach((button) => button.addEventListener('click', () => {
+    const hidden = document.documentElement.classList.toggle('admin-bar-hidden');
+    try { localStorage.setItem('twc-admin-bar', hidden ? 'hidden' : 'shown'); } catch {}
+}));
