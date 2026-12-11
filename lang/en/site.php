@@ -111,7 +111,7 @@ If something about the website changes so that this explanation is no longer rig
         'image_alt' => '',
         'eyebrow' => 'The Netherlands → Hanoi, on foot',
         'title' => 'Walking from the Netherlands to Hanoi',
-        'lead' => 'From :departure I walk east from the Netherlands to Hanoi, Vietnam: as much as possible on foot and over land, with a tent on my back.',
+        'lead' => 'On :departure I set off east from the Netherlands to Hanoi, Vietnam: walking as much as possible and always over land, with a tent on my back.',
         'cta_preparation' => 'Road to Hanoi',
         'cta_about' => 'Why I’m doing this',
         'facts' => [
@@ -349,7 +349,7 @@ If something about the website changes so that this explanation is no longer rig
         'seconds' => 'seconds',
         'when' => 'Departure: :date',
         'done' => 'I have set off!',
-        'done_delayed' => 'In 1 day you will see here where I am walking.|In :count days you will see here where I am walking.',
+        'done_delayed' => 'In 1 day you will be able to see here where I am walking.|In :count days you will be able to see here where I am walking.',
     ],
 
     'status_block' => [

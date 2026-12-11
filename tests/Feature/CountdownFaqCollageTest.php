@@ -33,7 +33,7 @@ class CountdownFaqCollageTest extends TestCase
 
         // Departed, but visitors still wait for the delay: a note instead of the numbers.
         $this->travelTo(now()->setDate(2027, 6, 27));
-        $this->get('/')->assertSee('I have set off!')->assertSee('In 13 days you will see here where I am walking.');
+        $this->get('/')->assertSee('I have set off!')->assertSee('In 13 days you will be able to see here where I am walking.');
 
         // Once a day is visible, the status block takes over.
         JourneyDay::create(['date' => '2027-06-26']);
