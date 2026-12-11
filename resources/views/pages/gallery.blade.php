@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('site.media.title')" :description="__('site.meta.gallery')">
+<x-layouts.app :edit="admin_url(\App\Filament\Resources\GalleryItems\GalleryItemResource::class)" :title="__('site.media.title')" :description="__('site.meta.gallery')">
     <x-page-header :title="__('site.media.title')" :lead="__('site.media.lead')" />
 
     <div class="container-page mt-12">

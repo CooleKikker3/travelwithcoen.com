@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\EquipmentItems\Tables;
 
 use App\Enums\EquipmentCategory;
+use App\Filament\Support\ViewOnSite;
 use App\Models\EquipmentItem;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -31,6 +32,7 @@ class EquipmentItemsTable
                 SelectFilter::make('category')->label('Categorie')->options(EquipmentCategory::class),
             ])
             ->recordActions([
+                ViewOnSite::record(),
                 EditAction::make(),
             ])
             ->toolbarActions([

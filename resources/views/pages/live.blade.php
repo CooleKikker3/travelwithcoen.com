@@ -1,5 +1,5 @@
 {{-- Live: the map (almost the whole screen) and when the last location came in; nothing else. --}}
-<x-layouts.app :title="__('site.live.title')" :description="__('site.meta.live', ['days' => $delayDays])" solid-nav>
+<x-layouts.app :edit="admin_url(\App\Filament\Resources\JourneyDays\JourneyDayResource::class)" :title="__('site.live.title')" :description="__('site.meta.live', ['days' => $delayDays])" solid-nav>
     <section class="topo-sand blend-footer bg-sand-100 px-3 pb-28 sm:px-5">
         <div class="relative mx-auto max-w-[110rem]">
             <x-route-map :geojson="$map" start-home :delay-days="$live ? 0 : $delayDays" class="h-[calc(100svh-6.5rem)] min-h-[26rem] rounded-3xl shadow-2xl shadow-forest-950/30 ring-4 ring-white" />

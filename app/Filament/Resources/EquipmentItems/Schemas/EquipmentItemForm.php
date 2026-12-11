@@ -7,6 +7,7 @@ use App\Filament\Blocks\GearImageBlock;
 use App\Filament\Support\CoverFocus;
 use App\Filament\Support\TranslatableTabs;
 use App\Support\MediaStorage;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
@@ -52,7 +53,18 @@ class EquipmentItemForm
                         Select::make('category')->label('Categorie')->options(EquipmentCategory::class)->required(),
                         TextInput::make('brand')->label('Merk')->maxLength(100),
                         TextInput::make('model')->label('Model')->maxLength(100),
-                        FileUpload::make('cover_image')->label('Omslagfoto')
+                        FileUpload::make('product_image')->label('Productfoto')
+                            ->helperText('Het product zelf, bijv. een foto van de webshop. Staat heel als polaroid naast de titel en op het kaartje in het overzicht.')
+                            ->image()
+                            ->disk(MediaStorage::diskName())
+                            ->imageResizeTargetWidth('1600')
+                            ->imageResizeTargetHeight('1600')
+                            ->imageResizeMode('contain')
+                            ->imageResizeUpscale(false)
+                            ->directory('equipment/products')
+                            ->maxSize(8192),
+                        FileUpload::make('cover_image')->label('Omslagfoto (mag leeg)')
+                            ->helperText('Een eigen sfeerfoto, groot achter de titel. Leeg = de standaard-omslagfoto uit Instellingen.')
                             ->image()
                             ->disk(MediaStorage::diskName())
                             // Resize in the browser first: much smaller uploads on a weak connection.
@@ -73,6 +85,15 @@ class EquipmentItemForm
                             ->reorderable()
                             ->defaultItems(0),
                         Toggle::make('is_public')->label('Tonen op de website')->default(true),
+                        DatePicker::make('replaced_on')->label('Vervangen op')->native(false)->displayFormat('j M Y')
+                            ->helperText('Vul in als je dit onderweg niet meer gebruikt. Het blijft op de website staan, met het label "Vervangen".')
+                            ->live(),
+                        Select::make('replaced_by_id')->label('Vervangen door')
+                            ->relationship('replacedBy', 'id', fn (\Illuminate\Database\Eloquent\Builder $query, ?\App\Models\EquipmentItem $record) => $query->when($record, fn ($q) => $q->whereKeyNot($record->id)))
+                            ->getOptionLabelFromRecordUsing(fn (\App\Models\EquipmentItem $item) => $item->translate('name', 'nl'))
+                            ->searchable(['name'])->preload()
+                            ->helperText('Mag leeg. Op de website komt een doorlink naar dit stuk.')
+                            ->visible(fn ($get) => filled($get('replaced_on'))),
                     ]),
             ]);
     }

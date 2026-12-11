@@ -169,3 +169,11 @@ document.querySelectorAll('[data-scroll-current]').forEach((box) => {
     if (!current || box.scrollHeight <= box.clientHeight) return; // no scroll box (phones) or everything fits
     box.scrollTop += current.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
 });
+
+// FAQ: a link to #faq-12 (e.g. "Pagina bekijken" in the CMS) opens that question.
+const openFromHash = () => {
+    const target = location.hash && document.getElementById(location.hash.slice(1));
+    if (target instanceof HTMLDetailsElement) target.open = true;
+};
+openFromHash();
+window.addEventListener('hashchange', openFromHash);

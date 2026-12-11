@@ -1,7 +1,7 @@
 @php
     $photo = ($path = \App\Support\Settings::get('about_image')) ? \App\Support\MediaStorage::url($path) : null;
 @endphp
-<x-layouts.app :title="__('site.about.title')" :description="__('site.meta.about')" :image="$photo">
+<x-layouts.app :edit="admin_url(\App\Filament\Pages\SiteTexts::class)" :title="__('site.about.title')" :description="__('site.meta.about')" :image="$photo">
     <x-page-header :title="__('site.about.title')" :lead="__('site.about.lead')" />
 
     <x-journey-facts class="container-page mt-12" />

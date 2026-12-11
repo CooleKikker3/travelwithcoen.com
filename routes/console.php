@@ -98,15 +98,18 @@ Artisan::command('media:prune {--dry-run : Only list what would be deleted} {--d
         ...GalleryItem::whereNotNull('path')->pluck('path'),
         ...Article::whereNotNull('cover_image')->pluck('cover_image'),
         ...EquipmentItem::whereNotNull('cover_image')->pluck('cover_image'),
+        ...\App\Models\GearReview::whereNotNull('photo')->pluck('photo'),
         Settings::get('home_image'),
         Settings::get('about_image'),
         Settings::get('gear_image'),
+        Settings::get('gear_cover_image'),
+        ...EquipmentItem::whereNotNull('product_image')->pluck('product_image'),
         ...array_values(Settings::get('home_image_variants') ?? []),
     ])->filter()->flip();
     // Images placed in article text are referenced inside the (JSON) body.
     $bodies = Article::pluck('body')->merge(EquipmentItem::pluck('body'))->merge(Faq::pluck('answer'))->map(fn ($body) => json_encode($body, JSON_UNESCAPED_SLASHES))->join("\n");
 
-    $orphans = collect(['articles/images', 'articles/covers', 'equipment/covers', 'equipment/images', 'faq/images', 'gallery', 'site'])
+    $orphans = collect(['articles/images', 'articles/covers', 'equipment/covers', 'equipment/products', 'equipment/images', 'equipment/reviews', 'faq/images', 'gallery', 'site'])
         ->flatMap(fn ($directory) => $disk->allFiles($directory))
         ->reject(fn ($path) => $used->has($path) || str_contains($bodies, $path))
         ->filter(fn ($path) => $disk->lastModified($path) < $cutoff)
@@ -152,7 +155,7 @@ Artisan::command('media:cache-headers', function () {
     $bucket = config('filesystems.disks.r2.bucket');
     $fixed = 0;
 
-    foreach (['articles/images', 'articles/covers', 'equipment/covers', 'equipment/images', 'faq/images', 'gallery', 'site'] as $directory) {
+    foreach (['articles/images', 'articles/covers', 'equipment/covers', 'equipment/products', 'equipment/images', 'equipment/reviews', 'faq/images', 'gallery', 'site'] as $directory) {
         foreach ($disk->allFiles($directory) as $path) {
             $head = $client->headObject(['Bucket' => $bucket, 'Key' => $path]);
             if (str_contains((string) ($head['CacheControl'] ?? ''), 'max-age')) {

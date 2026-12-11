@@ -7,6 +7,7 @@ use App\Models\Country;
 use App\Models\CountryRoute;
 use App\Models\EquipmentItem;
 use App\Models\Faq;
+use App\Models\GearReview;
 use App\Models\GalleryItem;
 use App\Models\Translation;
 use App\Support\SiteTexts;
@@ -29,7 +30,7 @@ class AutoTranslation
     private const MAX_ATTEMPTS = 5;
 
     /** Models with automatic translation (see their $autoTranslate). */
-    public const MODELS = [Article::class, EquipmentItem::class, Country::class, CountryRoute::class, GalleryItem::class, Faq::class];
+    public const MODELS = [Article::class, EquipmentItem::class, Country::class, CountryRoute::class, GalleryItem::class, Faq::class, GearReview::class];
 
     public function __construct(private GoogleTranslate $google) {}
 

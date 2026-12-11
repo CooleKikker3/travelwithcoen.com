@@ -4,8 +4,9 @@ namespace App\Filament\Resources\Articles\Tables;
 
 use App\Enums\ArticleStatus;
 use App\Enums\ArticleType;
-use App\Models\Article;
 use App\Filament\Pages\InstaStory;
+use App\Filament\Support\ViewOnSite;
+use App\Models\Article;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -49,8 +50,7 @@ class ArticlesTable
                 SelectFilter::make('status')->label('Status')->options(ArticleStatus::class),
             ])
             ->recordActions([
-                Action::make('preview')->label('Voorbeeld')->icon('heroicon-o-eye')->color('gray')
-                    ->url(fn (Article $record) => $record->previewUrl(), shouldOpenInNewTab: true),
+                ViewOnSite::record(),
                 Action::make('story')->label('Insta-story')->icon('heroicon-o-camera')->color('gray')
                     ->url(fn (Article $record) => InstaStory::getUrl(['article' => $record->id])),
                 EditAction::make(),

@@ -1,5 +1,8 @@
 <?php
 
+use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
+
 if (! function_exists('lroute')) {
     /**
      * Generate a URL for a named public route in the given (or current) locale.
@@ -55,5 +58,24 @@ if (! function_exists('meta_text')) {
         $cut = mb_substr($text, 0, $max - 1);
 
         return rtrim(mb_substr($cut, 0, mb_strrpos($cut, ' ') ?: $max - 1), ' ,;:.-–').'…';
+    }
+}
+
+if (! function_exists('admin_url')) {
+    /**
+     * Link into the CMS for the admin bar on the site; null for everyone who is not an admin.
+     * A Filament resource with a record = its edit page, without = its list; a Filament page = that page.
+     */
+    function admin_url(string $target, ?Model $record = null): ?string
+    {
+        if (! auth()->user()?->isAdmin()) {
+            return null;
+        }
+
+        if (is_subclass_of($target, Filament\Resources\Resource::class)) {
+            return $record ? $target::getUrl('edit', ['record' => $record]) : $target::getUrl('index');
+        }
+
+        return $target::getUrl();
     }
 }

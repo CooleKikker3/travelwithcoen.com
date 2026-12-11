@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Countries\Pages;
 
 use App\Filament\Resources\Countries\CountryResource;
+use App\Filament\Support\ViewOnSite;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -13,6 +14,7 @@ class EditCountry extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ViewOnSite::record(),
             DeleteAction::make(),
         ];
     }

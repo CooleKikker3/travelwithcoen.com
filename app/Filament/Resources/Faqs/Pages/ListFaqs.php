@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Faqs\Pages;
 
 use App\Filament\Resources\Faqs\FaqResource;
+use App\Filament\Support\ViewOnSite;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
@@ -12,6 +13,6 @@ class ListFaqs extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [ViewOnSite::page('faq'), CreateAction::make()];
     }
 }

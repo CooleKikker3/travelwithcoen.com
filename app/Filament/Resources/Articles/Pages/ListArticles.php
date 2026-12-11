@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Articles\Pages;
 
 use App\Filament\Resources\Articles\ArticleResource;
+use App\Filament\Support\ViewOnSite;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
@@ -13,6 +14,7 @@ class ListArticles extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ViewOnSite::page('stories'),
             CreateAction::make(),
         ];
     }

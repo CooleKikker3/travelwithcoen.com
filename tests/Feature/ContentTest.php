@@ -214,4 +214,50 @@ class ContentTest extends TestCase
         $this->get('/nl/over')->assertSee('Trakteer me op een koffie');
         $this->get('/')->assertSee('Buy me a coffee'); // footer button
     }
+
+    public function test_admins_get_a_bar_to_edit_the_page_and_the_cms_links_to_the_site(): void
+    {
+        $article = \App\Models\Article::create([
+            'type' => \App\Enums\ArticleType::Preparation, 'title' => ['nl' => 'Op pad'], 'body' => ['nl' => '<p>Hoi</p>'],
+            'status' => \App\Enums\ArticleStatus::Published, 'published_at' => now()->subDay(),
+        ]);
+        $faq = \App\Models\Faq::create(['question' => ['nl' => 'Waarom?'], 'answer' => ['nl' => '<p>Daarom.</p>'], 'is_public' => true]);
+        $edit = url("/admin/articles/{$article->id}/edit");
+
+        $this->get($article->url('nl'))->assertOk()->assertDontSee('Pagina aanpassen')->assertDontSee($edit);
+
+        $this->actingAs(User::factory()->create(['role' => Role::Admin]));
+        $this->get($article->url('nl'))->assertSee('Pagina aanpassen')->assertSee($edit);
+        $this->get('/nl/veelgestelde-vragen')->assertSee(url('/admin/faqs'))->assertSee('id="faq-'.$faq->id.'"', false);
+
+        // And back: "Pagina bekijken" in the CMS.
+        $this->get($edit)->assertSee('Pagina bekijken')->assertSee($article->url('nl'));
+        $this->get("/admin/faqs/{$faq->id}/edit")->assertSee('veelgestelde-vragen#faq-'.$faq->id);
+        $this->get('/admin/equipment-items')->assertSee('Pagina bekijken');
+    }
+
+    public function test_gear_has_updates_with_stars_and_can_be_replaced(): void
+    {
+        $new = \App\Models\EquipmentItem::create(['category' => 'clothing', 'name' => ['nl' => 'Nieuwe jas'], 'is_public' => true, 'product_image' => 'equipment/products/jas.jpg']);
+        $old = \App\Models\EquipmentItem::create(['category' => 'clothing', 'name' => ['nl' => 'Oude jas'], 'is_public' => true, 'replaced_on' => '2027-10-01', 'replaced_by_id' => $new->id]);
+        $old->reviews()->create(['reviewed_on' => '2027-08-01', 'rating' => 5, 'title' => ['nl' => 'Na 500 km: nog droog']]);
+        $old->reviews()->create(['reviewed_on' => '2027-09-01', 'rating' => 4, 'title' => ['nl' => 'Rits hapert'], 'body' => ['nl' => 'Een beetje.']]);
+
+        $this->assertSame(4.5, $old->averageRating());
+        $this->assertTrue(\App\Models\Translation::where('translatable_type', \App\Models\GearReview::class)->exists()); // auto-translated
+
+        $this->get($old->url('nl'))->assertOk()
+            ->assertSeeInOrder(['Hoe bevalt het?', '4,5', 'Rits hapert', 'Na 500 km: nog droog'])
+            ->assertSee('Vervangen op 1 oktober 2027.')->assertSee($new->url('nl'));
+        $this->get('/nl/uitrusting')->assertOk()->assertSee('Vervangen')->assertSee('4,5');
+
+        // Product photo as polaroid; no own cover: the default cover from the settings is used.
+        \App\Support\Settings::set(['gear_cover_image' => 'site/standaard.jpg']);
+        $this->get($new->url('nl'))->assertSee('equipment/products/jas.jpg')->assertSee('site/standaard.jpg');
+
+        $this->actingAs(User::factory()->create(['role' => Role::Admin]));
+        $this->get("/admin/equipment-items/{$old->id}/edit")->assertOk()->assertSee('Vervangen op');
+        Livewire::test(\App\Filament\Resources\EquipmentItems\RelationManagers\ReviewsRelationManager::class, ['ownerRecord' => $old, 'pageClass' => \App\Filament\Resources\EquipmentItems\Pages\EditEquipmentItem::class])
+            ->assertSee('Rits hapert')->assertSee('★★★★☆');
+    }
 }

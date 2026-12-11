@@ -1,4 +1,4 @@
-@props(['title' => null, 'description' => null, 'alternates' => null, 'switchUrls' => null, 'canonical' => null, 'solidNav' => false, 'image' => null, 'type' => 'website', 'published' => null, 'modified' => null, 'noindex' => false, 'jsonLd' => []])
+@props(['title' => null, 'description' => null, 'alternates' => null, 'switchUrls' => null, 'canonical' => null, 'solidNav' => false, 'image' => null, 'type' => 'website', 'published' => null, 'modified' => null, 'noindex' => false, 'jsonLd' => [], 'edit' => null])
 @php
     $locale = app()->getLocale();
     $locales = config('travel.locales');
@@ -86,7 +86,8 @@
 </head>
 @php($analytics = auth()->user()?->isAdmin() ? null : config('services.google_analytics.id'))
 @php($analyticsMode = \App\Support\Settings::get('analytics_mode') === 'notice' ? 'notice' : 'consent')
-<body class="flex min-h-screen flex-col" @if ($analytics) data-analytics="{{ $analytics }}" data-analytics-mode="{{ $analyticsMode }}" @endif>
+<body @class(["flex min-h-screen flex-col", "has-admin-bar" => auth()->user()?->isAdmin()]) @if ($analytics) data-analytics="{{ $analytics }}" data-analytics-mode="{{ $analyticsMode }}" @endif>
+    <x-admin-bar :edit="$edit" />
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">{{ __('site.skip') }}</a>
 
     {{-- Floating navigation: transparent over the dark top of every page, a blurred green pill once scrolled (js in app.js). --}}

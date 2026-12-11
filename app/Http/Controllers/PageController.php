@@ -19,7 +19,7 @@ class PageController extends Controller
 
     public function equipment(): View
     {
-        $items = EquipmentItem::public()->get();
+        $items = EquipmentItem::public()->withAvg('reviews', 'rating')->get();
 
         return view('pages.equipment', [
             'categories' => collect(EquipmentCategory::cases())
@@ -33,6 +33,7 @@ class PageController extends Controller
     {
         $locale = app()->getLocale();
         $item = EquipmentItem::public()
+            ->with(['reviews', 'replacedBy'])
             ->where(fn ($query) => $query->whereSlug($slug, $locale)->orWhere(fn ($query) => $query->whereSlug($slug, 'nl'))->orWhere(fn ($query) => $query->whereSlug($slug, 'en')))
             ->firstOrFail();
 

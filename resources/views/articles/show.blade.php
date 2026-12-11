@@ -27,7 +27,7 @@
         ],
     ];
 @endphp
-<x-layouts.app
+<x-layouts.app :edit="admin_url(\App\Filament\Resources\Articles\ArticleResource::class, $article)"
     :title="$article->translate('title')"
     :description="$article->translate('excerpt')"
     :alternates="$alternates"

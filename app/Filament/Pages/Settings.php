@@ -80,9 +80,10 @@ class Settings extends Page
                         ->directory('site')
                         ->maxSize(8192),
                 ]),
-                Section::make('Foto\'s op pagina\'s')->columns(2)->schema([
+                Section::make('Foto\'s op pagina\'s')->columns(3)->schema([
                     self::photo('about_image', 'Foto op de pagina "Over"', 'Een foto van jezelf.'),
                     self::photo('gear_image', 'Foto op de pagina "Uitrusting"', 'Jij met je spullen.'),
+                    self::photo('gear_cover_image', 'Standaard-omslagfoto bij uitrusting', 'Groot achter de titel van een uitrustingsstuk zonder eigen omslagfoto.'),
                 ]),
                 Section::make('Social media')
                     ->description('Staan als icoontjes onderaan elke pagina en op de pagina "Over". Laat leeg om te verbergen.')
@@ -134,7 +135,7 @@ class Settings extends Page
         }
 
         // New page photos: re-encoded without EXIF/GPS, like every upload.
-        foreach (['about_image', 'gear_image'] as $photo) {
+        foreach (['about_image', 'gear_image', 'gear_cover_image'] as $photo) {
             if ($state[$photo] && $state[$photo] !== SiteSettings::get($photo)) {
                 app(ImageProcessor::class)->process($state[$photo]);
             }

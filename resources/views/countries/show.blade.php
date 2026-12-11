@@ -9,7 +9,7 @@
         ['@type' => 'ListItem', 'position' => 3, 'name' => $country->translate('name'), 'item' => $country->url()],
     ]];
 @endphp
-<x-layouts.app :title="$country->translate('name')" :description="$description" :alternates="$alternates" :noindex="$country->hasNoContent()" :json-ld="[$breadcrumbs ?? null]">
+<x-layouts.app :edit="admin_url(\App\Filament\Resources\Countries\CountryResource::class, $country)" :title="$country->translate('name')" :description="$description" :alternates="$alternates" :noindex="$country->hasNoContent()" :json-ld="[$breadcrumbs ?? null]">
     <x-page-header :country="$country" :title="$country->translate('name')" :lead="$country->translate('intro')">
         <div class="mt-6 flex flex-wrap items-center gap-3">
             <span class="badge">{{ $country->statusLabel() }}</span>

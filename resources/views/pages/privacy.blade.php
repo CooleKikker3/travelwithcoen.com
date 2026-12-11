@@ -6,7 +6,7 @@
     $body = __('site.privacy.body', ['analytics' => __("site.privacy.analytics_{$mode}", $buttons), 'analytics_short' => __("site.privacy.analytics_short_{$mode}")]);
     $updated = \Illuminate\Support\Carbon::parse('2026-12-09')->translatedFormat('j F Y');
 @endphp
-<x-layouts.app :title="__('site.privacy.title')" :description="__('site.meta.privacy')">
+<x-layouts.app :edit="admin_url(\App\Filament\Pages\SiteTexts::class)" :title="__('site.privacy.title')" :description="__('site.meta.privacy')">
     <x-page-header :title="__('site.privacy.title')" :lead="__('site.privacy.lead')" />
 
     <div class="container-page mt-12 max-w-3xl">

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Countries\Tables;
 
+use App\Filament\Support\ViewOnSite;
 use App\Models\Country;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -28,6 +29,7 @@ class CountriesTable
                 TextColumn::make('articles_count')->counts('articles')->label('Artikelen'),
             ])
             ->recordActions([
+                ViewOnSite::record(),
                 EditAction::make(),
             ])
             ->toolbarActions([

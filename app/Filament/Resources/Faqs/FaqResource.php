@@ -7,6 +7,7 @@ use App\Filament\Resources\Faqs\Pages\CreateFaq;
 use App\Filament\Resources\Faqs\Pages\EditFaq;
 use App\Filament\Resources\Faqs\Pages\ListFaqs;
 use App\Filament\Support\TranslatableTabs;
+use App\Filament\Support\ViewOnSite;
 use App\Models\Faq;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -75,7 +76,7 @@ class FaqResource extends Resource
                 IconColumn::make('english')->label('EN')->state(fn (Faq $record) => filled($record->translate('question', 'en', fallback: false)))->boolean(),
                 IconColumn::make('is_public')->label('Openbaar')->boolean(),
             ])
-            ->recordActions([EditAction::make()])
+            ->recordActions([ViewOnSite::record(), EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
     }
 

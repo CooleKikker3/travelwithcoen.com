@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('site.journey.stories_title')" :description="__('site.meta.stories')">
+<x-layouts.app :edit="admin_url(\App\Filament\Resources\Articles\ArticleResource::class)" :title="__('site.journey.stories_title')" :description="__('site.meta.stories')">
     <x-page-header :title="__('site.journey.stories_title')" :lead="__('site.stories.lead')" />
 
     <section class="container-page mt-12">

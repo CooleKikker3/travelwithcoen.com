@@ -711,3 +711,7 @@ main:has(> .blend-footer:last-child) ~ footer { margin-top: -80px; position: rel
 @media (min-width: 640px) {
     .article-collage--polaroids .article-collage__item { width: calc((100% - 2.5rem) / min(var(--n), 3)); max-width: 17rem; }
 }
+
+/* Admin bar (x-admin-bar): the fixed site header moves down below it. Outside the layers, so it beats top-0. */
+body.has-admin-bar { padding-top: 2.25rem; }
+body.has-admin-bar .site-nav { top: 2.25rem; }

@@ -1,7 +1,7 @@
 @php
     $km = fn (float $value) => __('site.stats.km', ['km' => \Illuminate\Support\Number::format($value, maxPrecision: 0, locale: app()->getLocale())]);
 @endphp
-<x-layouts.app :title="__('site.journey.title')" :description="__('site.meta.journey')">
+<x-layouts.app :edit="admin_url(\App\Filament\Resources\Countries\CountryResource::class)" :title="__('site.journey.title')" :description="__('site.meta.journey')">
     <x-page-header :title="__('site.journey.title')" :lead="__('site.journey.lead')">
         <dl class="mt-8 flex flex-wrap gap-3">
             @foreach ([

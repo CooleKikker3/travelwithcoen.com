@@ -20,7 +20,7 @@
         ],
     ];
 @endphp
-<x-layouts.app :description="__('site.meta.home', ['departure' => trim(__('site.departure'))])" :json-ld="$jsonLd ?? []">
+<x-layouts.app :edit="admin_url(\App\Filament\Pages\Settings::class)" :description="__('site.meta.home', ['departure' => trim(__('site.departure'))])" :json-ld="$jsonLd ?? []">
     @if ($heroImage)
         {{-- The hero photo is the largest element: start downloading it right away. --}}
         <x-slot:head>

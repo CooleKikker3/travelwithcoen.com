@@ -19,6 +19,7 @@ class Translation extends Model
         JourneyEvent::class => 'Gebeurtenis',
         GalleryItem::class => 'Galerij',
         Faq::class => 'Veelgestelde vraag',
+        GearReview::class => 'Uitrusting-update',
         AutoTranslation::SITE_TEXT => 'Websitetekst',
     ];
 
