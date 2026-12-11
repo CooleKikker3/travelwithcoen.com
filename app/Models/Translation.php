@@ -26,6 +26,7 @@ class Translation extends Model
     private const FIELDS = [
         'title' => 'Titel', 'name' => 'Naam', 'excerpt' => 'Samenvatting', 'body' => 'Tekst', 'intro' => 'Intro',
         'story' => 'Verhaal', 'description' => 'Beschrijving', 'caption' => 'Bijschrift', 'question' => 'Vraag', 'answer' => 'Antwoord',
+        'specs' => 'Specificaties (één per regel: wat: waarde)',
     ];
 
     /** The translated model (also concepts and hidden items), or null for a website text. */

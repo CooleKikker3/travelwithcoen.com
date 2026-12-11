@@ -84,6 +84,17 @@ class EquipmentItemForm
                             ->addActionLabel('Specificatie toevoegen')
                             ->reorderable()
                             ->defaultItems(0),
+                        Repeater::make('specs_en')->label('Specificaties (Engels)')
+                            ->helperText('Wordt automatisch vertaald (Vertalingen). Leeg = de Engelse site toont de Nederlandse.')
+                            ->schema([
+                                TextInput::make('label')->label('Wat')->placeholder('e.g. Weight')->required()->maxLength(60),
+                                TextInput::make('value')->label('Waarde')->placeholder('e.g. 1150 g')->required()->maxLength(120),
+                            ])
+                            ->columns(2)
+                            ->addActionLabel('Specificatie toevoegen')
+                            ->reorderable()
+                            ->collapsed()
+                            ->defaultItems(0),
                         Toggle::make('is_public')->label('Tonen op de website')->default(true),
                         DatePicker::make('replaced_on')->label('Vervangen op')->native(false)->displayFormat('j M Y')
                             ->helperText('Vul in als je dit onderweg niet meer gebruikt. Het blijft op de website staan, met het label "Vervangen".')

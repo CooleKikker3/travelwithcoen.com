@@ -102,6 +102,9 @@ class AutoTranslation
 
         if ($translation->translatable_type === self::SITE_TEXT) {
             SiteTexts::setTranslation($translation->field, 'en', $english);
+        } elseif ($translation->field === 'specs' && ($record = $translation->record()) instanceof EquipmentItem) {
+            $record->specs_en = EquipmentItem::specsFromText($english);
+            $record->save();
         } elseif ($record = $translation->record()) {
             $values = $this->values($record->getAttribute($translation->field));
             $values['en'] = $english;
@@ -126,6 +129,13 @@ class AutoTranslation
                         $count++;
                     }
                 }
+            }
+        }
+
+        foreach (EquipmentItem::whereNull('specs_en')->get() as $item) {
+            if (filled(EquipmentItem::specsToText($item->specs)) && ! Translation::where(['translatable_type' => EquipmentItem::class, 'translatable_id' => $item->id, 'field' => 'specs'])->exists()) {
+                $this->queue(EquipmentItem::class, $item->id, 'specs', EquipmentItem::specsToText($item->specs));
+                $count++;
             }
         }
 

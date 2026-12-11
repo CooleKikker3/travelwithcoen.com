@@ -146,4 +146,29 @@ class TranslationTest extends TestCase
         $this->assertSame('<p>One<br>two</p><p>Three <strong>bold</strong></p>',
             AutoTranslation::tidy('<p> One<br> two </p> <p>Three <strong>bold</strong></p>'));
     }
+
+    public function test_gear_specifications_are_translated_and_shown_in_english_after_approval(): void
+    {
+        $item = \App\Models\EquipmentItem::create([
+            'name' => ['nl' => 'Jas', 'en' => 'Jacket'], 'category' => \App\Enums\EquipmentCategory::Clothing,
+            'specs' => [['label' => 'Gewicht', 'value' => '461 gram'], ['label' => 'Kleur', 'value' => 'Zwart']],
+        ]);
+        $specs = Translation::where('field', 'specs')->sole();
+        $this->assertSame("Gewicht: 461 gram\nKleur: Zwart", $specs->source);
+
+        // Not approved yet: the English page shows the Dutch specifications.
+        $this->get($item->url('en'))->assertSee('Gewicht');
+
+        $this->translateQueue();
+        $this->assertSame("[EN] Gewicht: 461 gram\nKleur: Zwart", $specs->fresh()->suggestion);
+        app(AutoTranslation::class)->approve($specs->fresh(), "Weight: 461 grams\nColour: Black");
+
+        $this->assertSame([['label' => 'Weight', 'value' => '461 grams'], ['label' => 'Colour', 'value' => 'Black']], $item->fresh()->specs_en);
+        $this->get($item->url('en'))->assertSee('Colour')->assertDontSee('Gewicht');
+        $this->get($item->url('nl'))->assertSee('Gewicht');
+
+        // English changed by hand together with the Dutch: nothing to translate.
+        $item->fresh()->update(['specs' => [['label' => 'Gewicht', 'value' => '450 gram']], 'specs_en' => [['label' => 'Weight', 'value' => '450 g']]]);
+        $this->assertFalse(Translation::where('field', 'specs')->exists());
+    }
 }

@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A piece of gear, with its own page like an article: cover photo, short and long description (photos between
  * the text via GearImageBlock) and free specifications ([{label, value}], e.g. "Gewicht: 1150 g").
  */
-#[Fillable(['category', 'name', 'slug', 'brand', 'model', 'excerpt', 'cover_image', 'cover_focus', 'specs', 'body', 'is_public', 'sort_order', 'replaced_on', 'replaced_by_id', 'product_image'])]
+#[Fillable(['category', 'name', 'slug', 'brand', 'model', 'excerpt', 'cover_image', 'cover_focus', 'specs', 'specs_en', 'body', 'is_public', 'sort_order', 'replaced_on', 'replaced_by_id', 'product_image'])]
 class EquipmentItem extends Model
 {
     use HasCoverFocus;
@@ -42,6 +42,7 @@ class EquipmentItem extends Model
         return [
             'category' => EquipmentCategory::class,
             'specs' => 'array',
+            'specs_en' => 'array',
             'is_public' => 'boolean',
             'replaced_on' => 'date',
         ];
@@ -55,6 +56,15 @@ class EquipmentItem extends Model
                 if ($item->isDirty($photo) && $item->{$photo}) {
                     app(ImageProcessor::class)->process($item->{$photo});
                 }
+            }
+        });
+        // Specifications: Dutch changed (and the English not by hand) → translate them, checked on the "Vertalingen" page.
+        static::saved(function (EquipmentItem $item) {
+            $translation = ['translatable_type' => EquipmentItem::class, 'translatable_id' => $item->id, 'field' => 'specs'];
+            if ($item->wasChanged('specs_en')) {
+                \App\Models\Translation::where($translation)->delete();
+            } elseif ($item->wasRecentlyCreated || $item->wasChanged('specs')) {
+                app(\App\Services\AutoTranslation::class)->queue(EquipmentItem::class, $item->id, 'specs', self::specsToText($item->specs));
             }
         });
         static::saved(function (EquipmentItem $item) {
@@ -129,9 +139,26 @@ class EquipmentItem extends Model
         return blank($body) ? '' : RichContentRenderer::make($body)->customBlocks([GearImageBlock::class])->toUnsafeHtml();
     }
 
-    /** @return list<array{label: string, value: string}> filled specifications */
-    public function specList(): array
+    /** @return list<array{label: string, value: string}> filled specifications, English when there are English ones */
+    public function specList(?string $locale = null): array
     {
-        return collect($this->specs ?? [])->filter(fn ($spec) => filled($spec['label'] ?? null) && filled($spec['value'] ?? null))->values()->all();
+        $specs = ($locale ?? app()->getLocale()) === 'en' && filled($this->specs_en) ? $this->specs_en : $this->specs;
+
+        return collect($specs ?? [])->filter(fn ($spec) => filled($spec['label'] ?? null) && filled($spec['value'] ?? null))->values()->all();
+    }
+
+    /** Specifications as text for translation: one per line, "label: value". */
+    public static function specsToText(?array $specs): string
+    {
+        return collect($specs ?? [])->filter(fn ($spec) => filled($spec['label'] ?? null) && filled($spec['value'] ?? null))
+            ->map(fn (array $spec) => trim($spec['label']).': '.trim($spec['value']))->implode("\n");
+    }
+
+    /** @return list<array{label: string, value: string}> */
+    public static function specsFromText(string $text): array
+    {
+        return collect(preg_split('/\R/', $text))->map(fn (string $line) => array_map('trim', explode(':', $line, 2)))
+            ->filter(fn (array $parts) => count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '')
+            ->map(fn (array $parts) => ['label' => $parts[0], 'value' => $parts[1]])->values()->all();
     }
 }
