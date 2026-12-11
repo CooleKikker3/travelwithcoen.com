@@ -93,14 +93,14 @@
     {{-- Floating navigation: transparent over the dark top of every page, a blurred green pill once scrolled (js in app.js). --}}
     <header @class(["site-nav fixed inset-x-0 top-0 z-[1100] px-3 pt-3 text-sage-100 sm:px-5", "is-solid" => $solidNav]) data-nav>
         <div class="site-nav__bar mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-full py-2 pr-2 pl-4 sm:pl-5">
-            <a href="{{ lroute('home') }}" class="group flex items-center gap-3">
-                <svg class="size-10 shrink-0 text-fern-300 transition duration-500 group-hover:-rotate-12 group-hover:scale-110" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <a href="{{ lroute('home') }}" class="group flex items-center gap-2 sm:gap-3">
+                <svg class="size-8 shrink-0 sm:size-10 text-fern-300 transition duration-500 group-hover:-rotate-12 group-hover:scale-110" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                     <path d="M3 28 L13 12 L19 21 L23 16 L33 28 Z" fill="currentColor" opacity=".25"/>
                     <path d="M3 28 L13 12 L19 21 L23 16 L33 28" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
                     <path d="M6 33 C12 30, 16 31, 20 29 S29 26, 32 23" stroke="#c2c07a" stroke-width="1.6" stroke-dasharray="2 2.5" stroke-linecap="round"/>
                 </svg>
                 <span class="leading-none">
-                    <span class="block font-display text-xl font-extrabold tracking-tight text-white">{{ __('site.name') }}</span>
+                    <span class="block font-display text-lg font-extrabold tracking-tight whitespace-nowrap text-white sm:text-xl">{{ __('site.name') }}</span>
                     {{-- Start and finish joined by a dotted trail that walks on hover. --}}
                     <span class="mt-1 flex items-center gap-1.5 text-[10px] font-extrabold tracking-[.2em] text-fern-300 uppercase">Lisse<span class="logo-trail" aria-hidden="true"></span>Hanoi</span>
                 </span>

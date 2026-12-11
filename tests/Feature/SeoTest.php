@@ -127,4 +127,14 @@ class SeoTest extends TestCase
         $this->get('/preparation/the-website-is-live')->assertOk();
         $this->get('/nl/voorbereiding/de-website-is-live')->assertOk();
     }
+
+    public function test_an_empty_gallery_stays_out_of_search_until_it_has_something(): void
+    {
+        $this->get("/gallery")->assertOk()->assertSee("<meta name=\"robots\" content=\"noindex\">", false);
+        $this->get("/sitemap.xml")->assertDontSee("/gallery<", false);
+
+        \App\Models\GalleryItem::create(["path" => "photos/one.jpg", "is_public" => true, "taken_at" => now()->subYear()]);
+        $this->get("/gallery")->assertDontSee("content=\"noindex\"", false);
+        $this->get("/sitemap.xml")->assertSee("/gallery<", false);
+    }
 }

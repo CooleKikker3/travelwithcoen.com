@@ -15,11 +15,20 @@
         @if ($articles->isEmpty())
             <p class="mt-8 rounded-2xl border border-dashed border-sage-200 p-8 text-center text-moss-600">{{ __('site.articles.empty') }}</p>
         @else
-            <div class="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($articles as $article)
-                    <x-article-card :article="$article" :index="$loop->index" />
-                @endforeach
-            </div>
+            {{-- The newest story as one wide card, the rest in the grid below it. --}}
+            @php($featured = $articles->onFirstPage() ? $articles->first() : null)
+            @if ($featured)
+                <div class="mt-10">
+                    <x-article-card :article="$featured" featured />
+                </div>
+            @endif
+            @if ($articles->count() > ($featured ? 1 : 0))
+                <div class="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($articles->skip($featured ? 1 : 0) as $article)
+                        <x-article-card :article="$article" :index="$loop->index" />
+                    @endforeach
+                </div>
+            @endif
             <div class="mt-10">{{ $articles->links() }}</div>
         @endif
     </section>

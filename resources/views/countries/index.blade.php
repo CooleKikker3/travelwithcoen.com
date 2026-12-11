@@ -3,7 +3,7 @@
 @endphp
 <x-layouts.app :edit="admin_url(\App\Filament\Resources\Countries\CountryResource::class)" :title="__('site.journey.title')" :description="__('site.meta.journey')">
     <x-page-header :title="__('site.journey.title')" :lead="__('site.journey.lead')">
-        <dl class="mt-8 flex flex-wrap gap-3">
+        <dl class="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
             @foreach ([
                 [__('site.stats.countries'), $countries->count()],
                 [__('site.statistics.countries'), $totals['countries']],
@@ -94,11 +94,18 @@
                 <h2 class="text-4xl font-extrabold sm:text-5xl">{{ __('site.journey.stories_title') }}</h2>
                 <a href="{{ stories_url() }}" class="btn-outline">{{ __('site.journey.all_stories') }} <x-icons.arrow /></a>
             </div>
-            <div class="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($latest as $article)
-                    <x-article-card :article="$article" :index="$loop->index" />
-                @endforeach
-            </div>
+            @if ($latest->count() === 1)
+                {{-- Only one story: one wide card instead of a lonely small one. --}}
+                <div class="mx-auto mt-10 max-w-5xl">
+                    <x-article-card :article="$latest->first()" featured />
+                </div>
+            @else
+                <div class="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($latest as $article)
+                        <x-article-card :article="$article" :index="$loop->index" />
+                    @endforeach
+                </div>
+            @endif
         </section>
     @endif
 </x-layouts.app>

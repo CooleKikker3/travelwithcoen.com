@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\Country;
 use App\Models\EquipmentItem;
+use App\Models\GalleryItem;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 
@@ -17,7 +18,13 @@ class SitemapController extends Controller
         $latestStory = Article::published()->max('updated_at');
         $pages = [];
 
-        foreach (['home', 'journey', 'live', 'stories', 'equipment', 'gallery', 'about', 'faq', 'privacy'] as $name) {
+        // An empty gallery has noindex: leave it out until there is something to see.
+        $names = ['home', 'journey', 'live', 'stories', 'equipment', 'gallery', 'about', 'faq', 'privacy'];
+        if (! GalleryItem::public()->exists()) {
+            $names = array_values(array_diff($names, ['gallery']));
+        }
+
+        foreach ($names as $name) {
             $pages[] = [
                 'urls' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => lroute($name, [], $locale)])->all(),
                 'lastmod' => in_array($name, ['home', 'journey']) && $latestStory ? Carbon::parse($latestStory) : null,
