@@ -132,9 +132,14 @@
         </div>
         @if ($latest->isEmpty())
             <p class="mt-8 rounded-2xl border border-dashed border-sage-200 p-8 text-center text-moss-600">{{ __('site.home.empty') }}</p>
+        @elseif ($latest->count() === 1)
+            {{-- Only one story so far: one wide card instead of a lonely small one. --}}
+            <div class="mx-auto mt-10 max-w-5xl">
+                <x-article-card :article="$latest->first()" featured />
+            </div>
         @else
-            {{-- One or two stories: centred, without an empty third column. --}}
-            <div @class(["mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2", "lg:grid-cols-3" => $latest->count() >= 3, "mx-auto max-w-4xl" => $latest->count() === 2, "mx-auto max-w-md sm:grid-cols-1" => $latest->count() === 1])>
+            {{-- Two stories: centred, without an empty third column. --}}
+            <div @class(["mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2", "lg:grid-cols-3" => $latest->count() >= 3, "mx-auto max-w-4xl" => $latest->count() === 2])>
                 @foreach ($latest as $article)
                     <x-article-card :article="$article" :index="$loop->index" />
                 @endforeach
