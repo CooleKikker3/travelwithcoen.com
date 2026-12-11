@@ -4,6 +4,7 @@ return [
     'planning' => [
         'none' => 'Nog niet gepland',
         'partly' => 'Gedeeltelijk gepland',
+        'rough' => 'Globaal gepland',
         'full' => 'Gepland',
     ],
     'status' => [

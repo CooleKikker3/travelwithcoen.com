@@ -55,6 +55,7 @@ class RoutePlanner extends Page
                 'descriptionNl' => $existing?->translate('description', 'nl', false),
                 'descriptionEn' => $existing?->translate('description', 'en', false),
                 'isDraft' => (bool) $existing?->is_draft,
+                'isRough' => (bool) $existing?->is_rough,
             ],
             'segments' => $existing ? $this->segmentsFor($existing) : [],
             'reference' => RouteGeometry::featureCollection(
@@ -150,6 +151,7 @@ class RoutePlanner extends Page
             'title' => array_filter(['nl' => $meta['titleNl'] ?? null, 'en' => $meta['titleEn'] ?? null]),
             'description' => array_filter(['nl' => $meta['descriptionNl'] ?? null, 'en' => $meta['descriptionEn'] ?? null]),
             'is_draft' => filter_var($meta['isDraft'] ?? false, FILTER_VALIDATE_BOOL),
+            'is_rough' => filter_var($meta['isRough'] ?? false, FILTER_VALIDATE_BOOL),
             'gpx_path' => null,
             'waypoints' => null,
         ])->save();

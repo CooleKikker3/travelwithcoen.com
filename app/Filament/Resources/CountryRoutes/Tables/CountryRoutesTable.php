@@ -29,7 +29,8 @@ class CountryRoutesTable
             ->columns([
                 TextColumn::make('country')->label('Land')
                     ->state(fn (CountryRoute $record) => $record->country->flag().' '.$record->country->translate('name', 'nl')),
-                TextColumn::make('type')->label('Soort')->badge(),
+                TextColumn::make('type')->label('Soort')->badge()
+                    ->formatStateUsing(fn (RouteType $state, CountryRoute $record) => $record->is_rough ? 'Globale route' : $state->getLabel()),
                 TextColumn::make('name')->label('Titel')->state(fn (CountryRoute $record) => $record->label())->searchable(),
                 TextColumn::make('segments_count')->label('Stukken')->numeric(),
                 TextColumn::make('distance_km')->label('Afstand')->suffix(' km')->numeric(1)->sortable(),

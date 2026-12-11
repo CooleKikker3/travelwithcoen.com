@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * A planned or actual route (segment) through one country, stored as ordered points.
  * Country pages and the global overview both read from here: one source of truth.
  */
-#[Fillable(['country_id', 'type', 'is_draft', 'name', 'title', 'description', 'sort_order', 'gpx_path', 'waypoints', 'routing', 'notes'])]
+#[Fillable(['country_id', 'type', 'is_draft', 'is_rough', 'name', 'title', 'description', 'sort_order', 'gpx_path', 'waypoints', 'routing', 'notes'])]
 class CountryRoute extends Model
 {
     use HasTranslations;
@@ -36,6 +36,7 @@ class CountryRoute extends Model
         return [
             'type' => RouteType::class,
             'is_draft' => 'boolean',
+            'is_rough' => 'boolean',
             'distance_km' => 'float',
             'waypoints' => 'array',
             'country_km' => 'array',

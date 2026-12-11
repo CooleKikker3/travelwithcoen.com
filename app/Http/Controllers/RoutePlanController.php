@@ -54,6 +54,7 @@ class RoutePlanController extends Controller
                 'country' => ['code' => $route->country->iso_code, 'name' => $route->country->translate('name')],
                 'title' => $route->translate('title') ?: $route->name,
                 'description' => $route->translate('description') ?: null,
+                'rough' => $route->is_rough, // only an approximate direction ("globale route"), not the real path
                 'distance_km' => $route->distance_km,
                 'point_count' => count($points),
                 'start' => $points[0] ?? null,
@@ -109,7 +110,7 @@ class RoutePlanController extends Controller
             'PIECES (in walking order)',
         ];
         foreach ($plan['pieces'] as $piece) {
-            $lines[] = $piece['order'].'. '.$piece['title'].' - '.$piece['country']['name'].' ('.$piece['country']['code'].') - '.round($piece['distance_km'], 1).' km'
+            $lines[] = $piece['order'].'. '.$piece['title'].' - '.$piece['country']['name'].' ('.$piece['country']['code'].') - '.round($piece['distance_km'], 1).' km'.($piece['rough'] ? ' (rough direction only, not the real path)' : '')
                 .($piece['start'] ? ' - from '.$coord($piece['start']).' to '.$coord($piece['end']) : '');
             if ($piece['description']) {
                 $lines[] = '   '.preg_replace('/\s+/', ' ', strip_tags($piece['description']));

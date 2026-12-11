@@ -52,6 +52,10 @@
                     <input type="checkbox" data-meta="isDraft" style="width:1.1rem;height:1.1rem">
                     Concept (niet zichtbaar op de website)
                 </label>
+                <label style="display:flex;gap:.5rem;align-items:center;font-size:.875rem;font-weight:500">
+                    <input type="checkbox" data-meta="isRough" style="width:1.1rem;height:1.1rem">
+                    Globale route (ongeveer: de kaart toont een vage band in plaats van een precieze lijn)
+                </label>
                 <div style="{{ $grid }}">
                     <label style="{{ $field }}">
                         <span>Titel (Nederlands)</span>

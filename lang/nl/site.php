@@ -201,6 +201,7 @@ Verandert er iets aan de website waardoor deze uitleg niet meer klopt, dan pas i
         'endpoints' => 'Start & bestemming',
         'label' => 'Kaart van de route',
         'planned' => 'Geplande route',
+        'rough' => 'Globale route (ongeveer)',
         'actual' => 'Gelopen route',
         'planned_note' => 'Geplande routes zijn niet definitief.',
         'no_route' => 'Nog geen routegegevens.',

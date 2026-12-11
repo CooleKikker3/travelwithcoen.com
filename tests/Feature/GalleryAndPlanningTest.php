@@ -322,4 +322,16 @@ class GalleryAndPlanningTest extends TestCase
 
         $this->assertSame(0, \App\Models\CountryRoute::count());
     }
+    public function test_a_rough_route_is_drawn_as_a_band_and_the_country_is_roughly_planned(): void
+    {
+        $de = Country::create(['iso_code' => 'DE', 'name' => ['en' => 'Germany', 'nl' => 'Duitsland'], 'is_published' => true, 'sort_order' => 1]);
+        $rough = $de->routes()->create(['type' => 'planned', 'name' => 'Richting Passau', 'is_rough' => true]);
+        $rough->replacePoints([['lat' => 51.0, 'lng' => 7.0], ['lat' => 50.0, 'lng' => 10.0], ['lat' => 48.6, 'lng' => 13.4]]);
+
+        $feature = \App\Support\RouteGeometry::featureCollection(\App\Models\CountryRoute::all(), 0)['features'][0];
+        $this->assertSame('rough', $feature['properties']['type']);
+        $this->assertSame('Roughly planned', $de->fresh()->statusLabel());
+        $this->get('/countries/'.$de->translate('slug'))->assertOk()->assertSee('Rough route (approximate)');
+        $this->getJson('/api/public/route-plan')->assertJsonPath('pieces.0.rough', true);
+    }
 }

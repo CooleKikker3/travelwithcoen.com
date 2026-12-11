@@ -214,7 +214,7 @@ class RouteGeometry
 
                 return [
                     'type' => 'Feature',
-                    'properties' => array_filter(['type' => $route->type->value, 'route' => $route->id, 'country' => $route->country_id, 'label' => $route->translate('title')]),
+                    'properties' => array_filter(['type' => $route->is_rough && $route->type === RouteType::Planned ? 'rough' : $route->type->value, 'route' => $route->id, 'country' => $route->country_id, 'label' => $route->translate('title')]),
                     'geometry' => count($coordinates) === 1
                         ? ['type' => 'LineString', 'coordinates' => $coordinates[0]]
                         : ['type' => 'MultiLineString', 'coordinates' => $coordinates],

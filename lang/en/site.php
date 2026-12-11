@@ -201,6 +201,7 @@ If something about the website changes so that this explanation is no longer rig
         'endpoints' => 'Start & finish',
         'label' => 'Map of the route',
         'planned' => 'Planned route',
+        'rough' => 'Rough route (approximate)',
         'actual' => 'Walked route',
         'planned_note' => 'Planned routes are not final.',
         'no_route' => 'No route data yet.',

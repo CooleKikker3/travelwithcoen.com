@@ -9,6 +9,8 @@ const styles = {
     highlight: { color: '#ffffff' },
     // Home map: straight line from the end of the planned route to the destination, still to be planned. Dotted.
     open: { color: '#fde68a', weight: 3, dashArray: '1 9', lineCap: 'round', opacity: 0.95 },
+    // Rough route ("globale route", CountryRoute::is_rough): only a direction, so a soft wide band instead of a sharp line. No casing.
+    rough: { color: '#facc15', weight: 14, opacity: 0.4, lineCap: 'round', lineJoin: 'round', noCasing: true },
 };
 
 // Rough view of the whole direction (Netherlands → Vietnam) for maps without data.
@@ -231,7 +233,7 @@ function initMap(figure) {
     // darker outline there, so they stay as visible as zoomed out. The colours stay the same (legend).
     const zoomedIn = () => map.getZoom() > 8;
     const zoomWeight = (type) => (styles[type]?.weight ?? 3) * (zoomedIn() ? (type === 'planned' ? 2 : 1.3) : 1);
-    const casingStyle = (feature) => ({ color: '#0e1c13', opacity: zoomedIn() ? 0.85 : 0.55, weight: zoomWeight(feature.properties.type) + (styles[feature.properties.type]?.casing ?? 3), lineCap: 'round', lineJoin: 'round', interactive: false });
+    const casingStyle = (feature) => ({ color: '#0e1c13', opacity: styles[feature.properties.type]?.noCasing ? 0 : zoomedIn() ? 0.85 : 0.55, weight: zoomWeight(feature.properties.type) + (styles[feature.properties.type]?.casing ?? 3), lineCap: 'round', lineJoin: 'round', interactive: false });
     const casing = L.geoJSON(data, { filter: isLine, style: casingStyle }).addTo(map);
     layer.addTo(map);
 

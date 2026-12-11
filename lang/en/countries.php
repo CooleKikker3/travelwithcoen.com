@@ -4,6 +4,7 @@ return [
     'planning' => [
         'none' => 'Not planned yet',
         'partly' => 'Partly planned',
+        'rough' => 'Roughly planned',
         'full' => 'Planned',
     ],
     'status' => [

@@ -70,10 +70,11 @@ class Country extends Model
         if ($this->status !== CountryStatus::Tentative) {
             return $this->status->getLabel();
         }
-        $planned = RoutePoint::where('country_id', $this->id)->whereHas('route', fn ($query) => $query->where('type', RouteType::Planned))->exists();
+        $planned = fn (bool $rough) => RoutePoint::where('country_id', $this->id)->whereHas('route', fn ($query) => $query->where('type', RouteType::Planned)->where('is_rough', $rough))->exists();
 
+        // Only a rough route ("globale route") through this country: roughly planned.
         return match (true) {
-            ! $planned => __('countries.planning.none'),
+            ! $planned(false) => $planned(true) ? __('countries.planning.rough') : __('countries.planning.none'),
             RouteGeometry::lastPlannedPoint()?->country_id === $this->id => __('countries.planning.partly'),
             default => __('countries.planning.full'),
         };

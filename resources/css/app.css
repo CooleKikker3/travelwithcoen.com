@@ -506,6 +506,7 @@ main > section:first-child, main > article > header:first-child { padding-top: 5
 /* Legend keys, matching the map styles. */
 .map-legend__key { flex: none; width: 1.75rem; height: 0; }
 .map-legend__key--planned { border-top: 2px solid #facc15; box-shadow: 0 0 0 2px rgb(14 28 19 / .55); }
+.map-legend__key--rough { height: 10px; border-radius: 9999px; background: rgb(250 204 21 / .45); }
 .map-legend__key--actual { border-top: 4px solid #4ade80; }
 .map-legend__key--open { height: 3px; background: radial-gradient(circle, #fde68a 1.5px, transparent 2px) 0 50% / 8px 3px repeat-x; }
 .map-legend__key--position, .map-legend__key--endpoints { width: .75rem; height: .75rem; margin: 0 .5rem; border-radius: 9999px; }

@@ -626,7 +626,7 @@ tail -f /var/log/nginx/travelwithcoen.error.log
 
 ## Nog te regelen vóór de site echt open gaat
 
-- [ ] **Voorwaarden kaartbeelden**: de scherpe satellietbeelden bij inzoomen komen van Esri (World Imagery). Controleer of hun voorwaarden dit gebruik toestaan. NASA (uitgezoomd) en OpenFreeMap (plaatsnamen) zijn vrij te gebruiken.
+- [x] **Voorwaarden kaartbeelden**: de scherpe satellietbeelden bij inzoomen komen van Esri (World Imagery). Coen heeft de voorwaarden gecontroleerd: zijn gebruik is prima. NASA (uitgezoomd) en OpenFreeMap (plaatsnamen) zijn vrij te gebruiken.
 - [ ] Garmin koppelen (stap 18). Andere locatie-apps kunnen posities sturen naar `POST /api/tracking` met `TRACKING_INGEST_TOKEN`.
 - [ ] **Privacyverklaring nalezen**: de tekst op `/nl/privacy` en `/privacy` is een concept dat Claude heeft opgesteld op basis van wat de website technisch doet. Lees hem na en pas hem aan via **Website-teksten** → `privacy.body` (koppen met `## `, lijstjes met `- `).
 - [ ] **Hoofdfoto beschrijven** (aanrader): **Website-teksten** → `home.image_alt`, bijvoorbeeld wat er op de foto staat. Leeg = de foto telt als decoratie.

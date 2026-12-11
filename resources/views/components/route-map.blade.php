@@ -18,6 +18,7 @@
             $types = collect($geojson['features'])->pluck('properties.type')->unique();
             $items = array_filter([
                 'planned' => $types->contains('planned') ? __('site.map.planned') : null,
+                'rough' => $types->contains('rough') ? __('site.map.rough') : null,
                 'open' => $types->contains('open') ? __('site.map.open') : null,
                 'actual' => $types->contains('actual') ? __('site.map.actual') : null,
                 'exit' => $types->contains('exit') ? __('site.map.exit') : null,
