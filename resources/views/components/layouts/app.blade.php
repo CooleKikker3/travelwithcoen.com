@@ -101,8 +101,6 @@
                 </svg>
                 <span class="leading-none">
                     <span class="block font-display text-lg font-extrabold tracking-tight whitespace-nowrap text-white sm:text-xl">{{ __('site.name') }}</span>
-                    {{-- Start and finish joined by a dotted trail that walks on hover. --}}
-                    <span class="mt-1 flex items-center gap-1.5 text-[10px] font-extrabold tracking-[.2em] text-fern-300 uppercase">Lisse<span class="logo-trail" aria-hidden="true"></span>Hanoi</span>
                 </span>
             </a>
 
