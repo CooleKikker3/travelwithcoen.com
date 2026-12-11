@@ -19,7 +19,6 @@
             <path d="M6 33 C12 30, 16 31, 20 29 S29 26, 32 23" stroke="#c2c07a" stroke-width="1.6" stroke-dasharray="2 2.5" stroke-linecap="round"/>
         </svg>
         <p class="rise mt-6 font-display text-xl font-extrabold text-white" style="--d: .1s">{{ __('site.name') }}</p>
-        <p class="rise mt-1 flex items-center justify-center gap-2 text-xs font-extrabold tracking-[.2em] text-fern-300 uppercase" style="--d: .15s">Lisse<span class="logo-trail" aria-hidden="true"></span>Hanoi</p>
         <h1 class="rise mx-auto mt-10 max-w-3xl text-5xl leading-[0.95] font-extrabold text-white sm:text-7xl" style="--d: .25s">{{ __('site.coming_soon.title') }}</h1>
         <p class="rise mt-4 -rotate-2 font-hand text-3xl text-olive-300" style="--d: .45s">{{ __('site.coming_soon.hand') }}</p>
         <p class="rise mx-auto mt-6 max-w-xl text-lg text-sage-200" style="--d: .6s">{{ __('site.coming_soon.lead') }}</p>

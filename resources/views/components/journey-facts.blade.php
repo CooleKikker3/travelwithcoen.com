@@ -7,13 +7,13 @@
         [__('site.home.facts.pack'), __('site.home.facts.pack_value')],
     ];
 @endphp
-{{-- Key facts of the journey as tilted luggage tags. --}}
+{{-- Key facts of the journey: a calm row of plain cards. --}}
 <section {{ $attributes }}>
-    <dl class="flex flex-wrap gap-4">
+    <dl class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         @foreach ($facts as [$label, $value])
-            <div class="bob rounded-xl border-2 border-dashed border-olive-300 bg-sand-100 px-4 py-2 shadow-sm" data-reveal style="--i: {{ $loop->index }}; --tilt: {{ [2, -2, 1, -1][$loop->index % 4] }}deg; animation-delay: -{{ $loop->index * 0.8 }}s">
-                <dt class="text-xs font-bold tracking-wide text-bark-700 uppercase">{{ $label }}</dt>
-                <dd class="font-hand text-2xl leading-tight text-forest-900">{{ $value }}</dd>
+            <div class="rounded-2xl bg-white px-5 py-4 ring-1 ring-sage-200" data-reveal style="--i: {{ $loop->index }}">
+                <dt class="text-xs font-bold tracking-wide text-moss-600 uppercase">{{ $label }}</dt>
+                <dd class="mt-1 font-display text-lg font-bold leading-snug text-forest-900">{{ $value }}</dd>
             </div>
         @endforeach
     </dl>
