@@ -127,6 +127,25 @@ Artisan::command('media:prune {--dry-run : Only list what would be deleted} {--d
 
 Schedule::command('media:prune')->weeklyOn(1, '04:00')->withoutOverlapping();
 
+// Weekly copy of the database to R2, off the server (only the newest copy is kept; see DatabaseBackup).
+Artisan::command('backup:r2', function () {
+    if ((config('filesystems.disks.'.MediaStorage::diskName().'.driver')) !== 's3') {
+        $this->error('R2 is not enabled: a backup on the public disk would be visible to everyone.');
+
+        return 1;
+    }
+    $path = \App\Support\DatabaseBackup::store(MediaStorage::disk());
+    Log::info('Database backup stored in R2', ['path' => $path]);
+    $this->info('Backup stored: '.$path);
+})->purpose('Put an encrypted copy of the database in R2 and remove the older copy');
+
+Schedule::command('backup:r2')->weeklyOn(0, '03:30')->withoutOverlapping();
+
+Artisan::command('backup:from-r2 {target : Where to write the SQLite file}', function () {
+    $path = \App\Support\DatabaseBackup::restoreTo(MediaStorage::disk(), $this->argument('target'));
+    $this->info('Restored '.$path.' to '.$this->argument('target'));
+})->purpose('Download the newest database backup from R2 and decrypt it to a file');
+
 // Assign every route point and GPS point to the country it lies in (CountryLocator); run after adding a country.
 Artisan::command('geo:countries', function () {
     $locator = app(CountryLocator::class);

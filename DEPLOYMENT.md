@@ -454,6 +454,16 @@ scp root@217.154.118.71:/var/backups/travelwithcoen/*.sqlite .
 
 Foto's en video's staan in R2 (Cloudflare bewaart die redundant); die zitten niet in deze back-up.
 
+**Extra kopie buiten de server (automatisch):** elke zondag om 03:30 zet `php artisan backup:r2` een kopie van de database in R2 (map `backups/`). Daarna wordt de vorige kopie verwijderd, zodat er altijd precies één staat. De bucket is via het mediadomein openbaar, daarom is de kopie ingepakt, versleuteld met een sleutel die uit `APP_KEY` komt, en heeft hij een onraadbare naam. **Zonder `APP_KEY` is de kopie onbruikbaar: bewaar je `.env` in je wachtwoordmanager.**
+
+Terugzetten (bijv. op een nieuwe server, met dezelfde `.env`):
+
+```bash
+cd /var/www/travelwithcoen
+sudo -u www-data php artisan backup:from-r2 /tmp/terug.sqlite
+# controleren, dan: cp /tmp/terug.sqlite database/database.sqlite && chown www-data:www-data database/database.sqlite
+```
+
 ## Stap 15 — In de monitor zetten
 
 ```bash
