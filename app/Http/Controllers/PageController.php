@@ -6,7 +6,9 @@ use App\Enums\EquipmentCategory;
 use App\Models\EquipmentItem;
 use App\Models\Faq;
 use App\Models\GalleryItem;
+use App\Support\Bots;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -29,7 +31,7 @@ class PageController extends Controller
     }
 
     /** One piece of gear, like an article page. */
-    public function equipmentItem(string $slug): View|RedirectResponse
+    public function equipmentItem(Request $request, string $slug): View|RedirectResponse
     {
         $locale = app()->getLocale();
         $item = EquipmentItem::public()
@@ -40,6 +42,12 @@ class PageController extends Controller
         // Always serve an item on its own slug for this locale.
         if ($item->translate('slug', $locale) !== $slug) {
             return redirect($item->url(), 301);
+        }
+
+        // One view per visitor session, like stories; bots and admins are not counted.
+        if (! in_array($item->id, $request->session()->get('viewed_gear', []), true) && ! Bots::is($request) && ! $request->user()?->isAdmin()) {
+            $request->session()->push('viewed_gear', $item->id);
+            EquipmentItem::whereKey($item->id)->toBase()->increment('views'); // no updated_at change
         }
 
         return view('pages.equipment-item', [

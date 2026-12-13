@@ -260,4 +260,15 @@ class ContentTest extends TestCase
         Livewire::test(\App\Filament\Resources\EquipmentItems\RelationManagers\ReviewsRelationManager::class, ['ownerRecord' => $old, 'pageClass' => \App\Filament\Resources\EquipmentItems\Pages\EditEquipmentItem::class])
             ->assertSee('Rits hapert')->assertSee('★★★★☆');
     }
+    public function test_gear_views_are_counted_once_per_visit_and_not_for_admins(): void
+    {
+        $item = EquipmentItem::create(['name' => ['nl' => 'Tent'], 'category' => EquipmentCategory::Other, 'is_public' => true]);
+
+        $this->get($item->url())->assertOk();
+        $this->get($item->url())->assertOk();
+        $this->assertSame(1, $item->fresh()->views);
+
+        $this->actingAs(\App\Models\User::factory()->create(['role' => \App\Enums\Role::Admin]))->get($item->url())->assertOk();
+        $this->assertSame(1, $item->fresh()->views);
+    }
 }

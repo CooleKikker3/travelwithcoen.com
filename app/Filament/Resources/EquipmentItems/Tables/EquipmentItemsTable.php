@@ -27,6 +27,10 @@ class EquipmentItemsTable
                 IconColumn::make('cover')->label('Foto')->state(fn (EquipmentItem $record) => filled($record->cover_image))->boolean(),
                 IconColumn::make('english')->label('EN')->state(fn (EquipmentItem $record) => $record->isTranslated('en'))->boolean(),
                 IconColumn::make('is_public')->label('Openbaar')->boolean(),
+                TextColumn::make('views')->label('Bekeken')
+                    ->numeric()
+                    ->sortable()
+                    ->tooltip('Aantal keer bekeken (één keer per bezoek; zoekmachines en jijzelf tellen niet mee).'),
             ])
             ->filters([
                 SelectFilter::make('category')->label('Categorie')->options(EquipmentCategory::class),
